@@ -11,7 +11,7 @@ use App\Services\CartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-// Let AI agents read, add to and remove from the token owner's cart (the same cart the website shows)
+// Let AI agents read, add to and remove from the token owner's cart
 class CartController extends Controller
 {
     public function __construct(private readonly CartService $cart)

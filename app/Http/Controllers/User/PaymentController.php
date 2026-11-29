@@ -23,6 +23,10 @@ class PaymentController extends Controller
     {
         $user = Auth::user();
         $items = $this->cart->selectedItems($user);
+        // Stop a resent request (e.g. a refreshed Stripe return page) from placing an empty order
+        if ($items->isEmpty()) {
+            return redirect()->route('user.profile.orders');
+        }
         $subtotal = $this->cart->subtotal($items);
         $coupon = $this->cart->coupon($user);
         $current = Carbon::now();
@@ -64,6 +68,14 @@ class PaymentController extends Controller
 
 
         session()->forget('user_delivery_address');
+        // Redirect so Back or refresh opens a GET page instead of resending the payment
+        return redirect()->route('user.payment.order-success', $order->id);
+    }
+
+    // Show the success page of the user's own order
+    public function orderSuccess(int $id)
+    {
+        $order = Order::where('user_id', Auth::id())->findOrFail($id);
         return view("frontend.pages.payment-success", [
             "title" => "Payment Success",
             "order" => $order

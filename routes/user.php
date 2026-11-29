@@ -55,6 +55,7 @@ Route::put("/apply-coupon", [CartController::class, "applyCoupon"])->name("apply
 Route::post("payment/make-payment", [PaymentController::class, "makePayment"])->name('payment.make-payment');
 Route::get("payment/payment-success", [PaymentController::class, "paymentSuccess"])->name("payment.payment-success");
 Route::get("payment/payment-cancel", [PaymentController::class, "paymentCancel"])->name("payment.payment-cancel");
+Route::get("payment/orders/{id}/success", [PaymentController::class, "orderSuccess"])->name("payment.order-success");
 // Payment   -------------------------------------------------
 
 
