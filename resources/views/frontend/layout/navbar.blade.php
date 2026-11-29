@@ -1,7 +1,7 @@
 @php
-    if (Auth::check()) {
-        Cart::Session(Auth::user()->id);
-    }
+    // Load the mini cart from the database
+    $navCartItems = Auth::check() ? app(\App\Services\CartService::class)->items(Auth::user()) : collect();
+    $navCartQuantity = $navCartItems->sum('quantity');
     $topBanners = Cache::remember('top_banners', 60 * 60, function () {
         return \App\Models\TopBanners::where('is_active', 1)
             ->where('start_date', '<=', now())
@@ -217,11 +217,7 @@
                     <i class="fa-solid fa-cart-shopping"></i>
                     <p class="hidden md:block">Cart</p>
                     <div class="cart-qty text-black bg-white p-1 border-1 rounded-sm border-black">
-                        @if (Auth::check())
-                            {{ \Cart::getTotalQuantity() }}
-                        @else
-                            0
-                        @endif
+                        {{ $navCartQuantity }}
                     </div>
                 </a>
 
@@ -229,26 +225,20 @@
                 <div
                     class="absolute z-[100]  rounded-xl group-hover/minicart:block hidden border-2 border-slate-300 shadow-2xl p-3 right-0 top-[50px] bg-white text-black w-[400px]">
 
-                    <div class="cart-show {{ \Cart::getTotalQuantity() <= 0 ? 'hidden' : 'block' }}">
+                    <div class="cart-show {{ $navCartQuantity <= 0 ? 'hidden' : 'block' }}">
                         <h1 class="py-3 text-xl font-semibold text-center text-sky-700">New Added Item</h1>
                         <ul class="cart-mini">
                             @if (Auth::check())
-                                @if (!\Cart::isEmpty())
-                                    @foreach (\Cart::getContent() as $item)
+                                @if ($navCartItems->isNotEmpty())
+                                    @foreach ($navCartItems as $item)
                                         <li data-url="{{ route('user.cart') }}"
                                             class="flex cart-item hover:bg-slate-100 p-2 justify-between leading-[80px] items-center">
                                             <span class="flex gap-2 items-center">
                                                 <span><img width="50"
-                                                        src="{{ asset($item->attributes['imageURL']) }}" /></span>
-                                                <span>{{ \Illuminate\Support\Str::limit($item->name, 20) }}</span>
+                                                        src="{{ asset($item->imagePath()) }}" /></span>
+                                                <span>{{ \Illuminate\Support\Str::limit($item->product->name, 20) }}</span>
                                             </span>
-                                            {{-- |
-                                                @foreach ($item->attributes as $key => $v)
-                                                    @if ($key != 'imageURL' && $key != 'brand_id' && $key != 'product_id' && $key != 'vendor_id')
-                                                        <span>{{ $v }}</span>
-                                                    @endif
-                                                @endforeach| --}}
-                                            <span class="text-sky-600 font-semibold">${{ $item->price }}</span>
+                                            <span class="text-sky-600 font-semibold">${{ $item->unitPrice() }}</span>
                                         </li>
                                     @endforeach
                                 @endif
@@ -262,14 +252,14 @@
                     </div>
 
                     <div style="background-image: url('{{ asset('uploads/no_product.png') }}')"
-                        class=" text-sky-800 min-h-[100px] bg-center bg-contain bg-no-repeat cart-hidden  font-thin {{ \Cart::getTotalQuantity() <= 0 ? 'block' : 'hidden' }}">
+                        class=" text-sky-800 min-h-[100px] bg-center bg-contain bg-no-repeat cart-hidden  font-thin {{ $navCartQuantity <= 0 ? 'block' : 'hidden' }}">
                     </div>
                     <p
-                        class="text-xl text-center text-slate-500 empty-cart-message {{ \Cart::getTotalQuantity() > 0 ? 'hidden' : 'block' }}">
+                        class="text-xl text-center text-slate-500 empty-cart-message {{ $navCartQuantity > 0 ? 'hidden' : 'block' }}">
                         Your Cart Is Empty
                     </p>
                     <div
-                        class="view-cart-button mt-5 border-slate-200 text-right {{ \Cart::getTotalQuantity() <= 0 ? 'hidden' : 'block' }}">
+                        class="view-cart-button mt-5 border-slate-200 text-right {{ $navCartQuantity <= 0 ? 'hidden' : 'block' }}">
                         <a href="{{ route('user.cart') }}"
                             class="bg-sky-600 rounded-sm hover:bg-sky-700  text-white py-2 px-4">View Cart</a>
                     </div>

@@ -1,6 +1,3 @@
-@php
-    \Cart::session('checked');
-@endphp
 @extends('frontend.layout.mastercart')
 @section('content')
     <div class="relative min-h-screen bg-gradient-to-b from-white via-gray-50 to-sky-50 py-10 px-6 md:px-16">
@@ -73,7 +70,7 @@
         </div>
 
         {{-- Cart Items --}}
-        @if (\Cart::getTotalQuantity() > 0)
+        @if ($totalQuantity > 0)
             <div class="bg-white rounded-xl shadow-lg px-8 py-6 mb-10">
                 <h2 class="text-2xl font-bold mb-6 text-slate-800">🏍️ Your Order</h2>
                 <div class="space-y-6">
@@ -83,38 +80,31 @@
                                 <i class="fa-solid fa-shop"></i> {{ $vendor['name'] }}
                             </h3>
                             <div class="space-y-5">
-                                @foreach (Cart::getContent() as $cartItem)
-                                    @if ($cartItem->attributes['vendor_id'] == $vendor['id'])
-                                        @php
-                                            $product = App\Models\Product::findOrFail(
-                                                $cartItem->attributes['product_id'],
-                                            );
-                                        @endphp
+                                @foreach ($items as $cartItem)
+                                    @if ($cartItem->product->shop_profile_id == $vendor['id'])
                                         <div class="flex flex-col sm:flex-row justify-between gap-6 border-b pb-5">
                                             <div class="flex gap-5 w-full sm:w-[60%]">
-                                                <img src="{{ asset($cartItem->attributes['imageURL']) }}"
+                                                <img src="{{ asset($cartItem->imagePath()) }}"
                                                     alt="Product Image"
                                                     class="w-24 h-24 object-cover rounded-md border bg-white shadow-sm" />
                                                 <div class="flex-1">
                                                     <h4 class="text-l   g font-semibold text-gray-800">
-                                                        {{ $cartItem->name }}
+                                                        {{ $cartItem->product->name }}
                                                     </h4>
                                                     <ul class="text-base text-gray-500 mt-1 space-y-1">
-                                                        @foreach ($cartItem->attributes as $key => $val)
-                                                            @if (!in_array($key, ['brand_id', 'product_id', 'vendor_id', 'imageURL']))
-                                                                <b
-                                                                    class="capitalize">{{ str_replace('_', ' ', $key) }}</b>:&emsp;{!! $val !!}
-                                                            @endif
+                                                        @foreach ($cartItem->variants() as $variantName => $itemName)
+                                                            <b
+                                                                class="capitalize">{{ str_replace('_', ' ', $variantName) }}</b>:&emsp;{{ $itemName }}
                                                         @endforeach
                                                     </ul>
                                                 </div>
                                             </div>
                                             <div
                                                 class="flex justify-between sm:justify-end gap-6 text-base text-gray-700 sm:w-[40%]">
-                                                <span>${{ $cartItem->price }}</span>
+                                                <span>${{ $cartItem->unitPrice() }}</span>
                                                 <span>x {{ $cartItem->quantity }}</span>
                                                 <span
-                                                    class="text-sky-600 font-semibold">${{ $cartItem->getPriceSum() }}</span>
+                                                    class="text-sky-600 font-semibold">${{ $cartItem->lineTotal() }}</span>
                                             </div>
                                         </div>
                                     @endif
@@ -162,14 +152,14 @@
                 </div>
             </div>
             <div class="border-t pt-6 space-y-3 text-right text-lg text-gray-700">
-                <div><span class="font-medium">Subtotal:</span> ${{ \Cart::getSubTotal() }}</div>
-                @foreach (\Cart::getConditions() as $condition)
+                <div><span class="font-medium">Subtotal:</span> ${{ $subtotal }}</div>
+                @if ($couponLabel)
                     <div>
-                        <span class="capitalize">{{ $condition->getType() }}:</span>
-                        <span class="text-red-500">{{ $condition->getValue() }}</span>
+                        <span class="capitalize">coupon:</span>
+                        <span class="text-red-500">{{ $couponLabel }}</span>
                     </div>
-                @endforeach
-                <div class="text-3xl text-sky-700 font-bold">Total: ${{ \Cart::getTotal() }}</div>
+                @endif
+                <div class="text-3xl text-sky-700 font-bold">Total: ${{ $total }}</div>
             </div>
             <div class="mt-6 flex justify-between items-center text-sm text-gray-500">
                 {{-- Policy --}}

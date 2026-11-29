@@ -195,13 +195,8 @@
 
                     <div class="flex gap-7">
                         <form>
-                            <input type="hidden" name="temp_id" value="{{ $product->id }}" />
-                            <input type="hidden" name="id" value="{{ $product->id }}" />
-                            <input type="hidden" name="name" value="{{ $product->name }}" />
-                            <input type="hidden" name="price"
-                                value="{{ checkSale($product) ? $product->offer_price : $product->price }}" />
+                            <input type="hidden" name="product_id" value="{{ $product->id }}" />
                             <input type="hidden" name="quantity" value="1" />
-                            <input type="hidden" name="attributes" />
                             <div class="flex flex-col md:flex-row gap-3 mt-6">
                                 {{-- Add to Cart --}}
                                 <button
@@ -635,26 +630,6 @@
                     });
                 });
 
-                function init() {
-                    let allVarNames = [];
-                    const imageURL = $(".product-information").data("imageurl");
-                    const brandID = $(".product-information").data("brandid");
-                    const vendorID = $(".product-information").data("vendorid");
-                    // const productDescription = $(".product-information").data("description");
-                    const id = $('input[name="temp_id"]').val();
-                    allVarNames.push({
-                        imageURL: imageURL
-                    }, {
-                        brand_id: brandID
-                    }, {
-                        product_id: id
-                    }, {
-                        vendor_id: vendorID
-                    });
-                    const allVarNamesJson = JSON.stringify(allVarNames);
-                    $('input[name="attributes"]').val(allVarNamesJson);
-                }
-                init()
                 var swiper = new Swiper(".mySwiper", {
                     spaceBetween: 10,
                     slidesPerView: 4,
@@ -684,60 +659,15 @@
                 // Variant item handle --------------------------
                 $(".variant-item-button").on("click", function() {
                     const variantId = $(this).data("variantid");
-                    let allVarNames = [];
-                    const id = $('input[name="temp_id"]').val();
-                    // Move slide and handle input image, brand_id, product_id
+                    // Move to the image of this variant
                     if ($(this).data("isswipe")) {
                         const name = $(this).data("name");
                         moveToSlide(name);
                     }
-                    var activeIndex = swiper2.activeIndex;
-                    var activeSlide = swiper2.slides[activeIndex];
-                    var activeImage = $(activeSlide).find('img');
-                    const imageURL = $(activeImage).data("imageurl");
-                    var brandID = $(".product-information").data("brandid");
-                    var vendorID = $(".product-information").data("vendorid");
-                    // var productDescription = $(".product-information").data("description");
-
-                    allVarNames.push({
-                        imageURL: imageURL
-                    }, {
-                        brand_id: brandID
-                    }, {
-                        product_id: id
-                    }, {
-                        vendor_id: vendorID
-                    });
-                    // Add variant Price
-                    if ($(this).data("price") > 0) {
-                        let basePrice = parseInt($("input[name='price']").val());
-                        let price = basePrice + parseInt($(this).data("price"));
-                        $("input[name='price']").val(price);
-                        // Optionally, update the price display if needed
-                        // $(".your-price-display-class").text('$' + price);
-                    }
-
-
                     // Handle active
                     $(".variant-" + variantId).removeClass("act border-sky-600");
                     $(this).addClass("act border-sky-600");
 
-                    // Handle input id and input variants
-
-
-                    let newid = id;
-                    $(".variant-item-button.act").each(function(i, v) {
-                        newid += $(v).data("id");
-                        $('input[name="id"]').val(newid);
-
-                        const variantName = $(v).data('variantname')
-                        let variantPair = {}
-                        variantPair[variantName] = $(v).data("name")
-                        allVarNames.push(variantPair)
-                    });
-                    console.log(newid);
-                    const allVarNamesJson = JSON.stringify(allVarNames);
-                    $('input[name="attributes"]').val(allVarNamesJson);
                 });
                 // Variant item handle --------------------------
 
@@ -781,7 +711,11 @@
                         if ($(v).find(".act").length == 0) flag = false;
                     })
                     if (flag == true) {
-                        const data = $(this).closest("form").serialize();
+                        // Send the product, quantity and chosen variant items; the server works out the price
+                        let data = $(this).closest("form").serialize();
+                        $(".variant-item-button.act").each(function(i, v) {
+                            data += "&variant_item_ids[]=" + $(v).data("id");
+                        });
                         // Send form by ajax
                         $.ajax({
                             type: "POST",
@@ -809,7 +743,7 @@
                                         const li = `
                                                             <li class="flex hover:bg-slate-100 p-2 justify-between leading-[80px] items-center">
                                                                 <span class="flex gap-2 items-center">
-                                                                    <span><img width="50" src="${response.variants['imageURL']}" /></span>
+                                                                    <span><img width="50" src="${response.image_url}" /></span>
                                                                     <span>${ response.name.length > 30 ? response.name.substring(0, 30) + '...' : response.name }</span>
                                                                 </span>
                                                                 <span class="text-sky-600">$${response.price }</span>
@@ -837,7 +771,7 @@
                                 $(".loading").removeClass("flex");
                                 Swal.fire({
                                     icon: "error",
-                                    text: "You need to login first",
+                                    text: jqXHR.status == 401 ? "You need to login first" : (jqXHR.responseJSON?.message ?? "Could not add this item"),
                                 });
                             }
                         });

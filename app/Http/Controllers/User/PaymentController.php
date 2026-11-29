@@ -7,68 +7,53 @@ use App\Jobs\SendOrderNotificationMailJob;
 use App\Models\Order;
 use App\Models\OrderProduct;
 use Carbon\Carbon;
-use Cart;
+use App\Services\CartService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Cashier\Cashier;
 
 class PaymentController extends Controller
 {
+    public function __construct(private readonly CartService $cart)
+    {
+    }
+
     // Cash Payment
     public function store($payment_status, $payment_method)
     {
-        Cart::session("checked");
-        $cartConditions = Cart::getConditions();
-        $coupon = "";
-        if (count($cartConditions) > 0) {
-            foreach ($cartConditions as $con) {
-                $coupon .= $con->getName();
-            }
-        }
+        $user = Auth::user();
+        $items = $this->cart->selectedItems($user);
+        $subtotal = $this->cart->subtotal($items);
+        $coupon = $this->cart->coupon($user);
         $current = Carbon::now();
-        $invoice_id = Auth::user()->id;
+        $invoice_id = $user->id;
         $invoice_id .= $current->isoFormat('YYMMDDkkmm');
         $order =  Order::create([
             'invoice_id' =>  $invoice_id,
-            'user_id' => Auth::user()->id,
-            'sub_total' => Cart::getSubTotal(),
-            'total' => Cart::getTotal(),
-            "product_qty" => Cart::getTotalQuantity(),
+            'user_id' => $user->id,
+            'sub_total' => $subtotal,
+            'total' => $this->cart->total($user, $subtotal),
+            "product_qty" => $items->sum('quantity'),
             "payment_method" => $payment_method,
             "payment_status" => $payment_status,
             "user_address_id" => getUserOrderAddress(),
-            "coupon" =>  $coupon,
+            "coupon" =>  $coupon ? $coupon->name : "",
             "order_status" => "pending",
         ]);
-        foreach (Cart::getContent() as $item) {
-            $variants = array();
-            $index = 0;
-            foreach ($item->attributes as $key => $attr) {
-                if ($index > 3)  $variants[$key] = $attr;
-                $index++;
-            }
+        foreach ($items as $item) {
+            $variants = $item->variants();
             OrderProduct::create([
                 'order_id' =>  $order->id,
-                'product_id' => $item->attributes->product_id,
-                'vendor_id' => $item->attributes->vendor_id,
-                'product_name' => $item->name,
+                'product_id' => $item->product_id,
+                'vendor_id' => $item->product->shop_profile_id,
+                'product_name' => $item->product->name,
                 "variants" => json_encode($variants),
-                "variant_total" => $index - 4,
-                "unit_price" => $item->price,
+                "variant_total" => count($variants),
+                "unit_price" => $item->unitPrice(),
                 "qty" => $item->quantity,
             ]);
         };
-        $ids = array();
-        foreach (Cart::getContent() as $item) {
-            $ids[] = $item->id;
-        }
-        Cart::clear();
-
-        Cart::session(Auth::user()->id);
-        foreach ($ids as $id) {
-            Cart::remove($id);
-        };
-
+        $this->cart->clearSelected($user);
 
 
         SendOrderNotificationMailJob::dispatch(
@@ -91,16 +76,15 @@ class PaymentController extends Controller
     {
 
         if ($request->payment_method == 'cash') return self::store(0, 'cash');
-        Cart::session("checked");
         $priceIDs = array();
         $stripe = new \Stripe\StripeClient(config('services.stripe.secret'));
-        foreach (Cart::getContent() as $item) {
+        foreach ($this->cart->selectedItems($request->user()) as $item) {
             $product =  $stripe->products->create([
-                'name' => $item->name
+                'name' => $item->product->name
             ]);
             $price = $stripe->prices->create([
                 'product' => $product->id,
-                'unit_amount' => $item->price * 100,
+                'unit_amount' => (int) round($item->unitPrice() * 100),
                 'currency' => 'usd',
             ]);
             $priceIDs[$price->id] =  $item->quantity;

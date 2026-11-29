@@ -4,33 +4,35 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Darryldecode\Cart\Facades\CartFacade as Cart;
-use App\Models\ShopProfile;
+use App\Services\CartService;
 use App\Models\UserAddresses;
 use Illuminate\Support\Facades\Auth;
 
 class CheckOutController extends Controller
 {
+    public function __construct(private readonly CartService $cart)
+    {
+    }
+
     public function index()
     {
         $title = "Checkout";
-        Cart::session("checked");
-        $userID = Auth::user()->id;
-        $vendors = array();
-        foreach (Cart::getContent() as $item) {
-            $vendors[] = ShopProfile::findOrFail($item->attributes['vendor_id'])->toArray();
-        }
-        $vendorsCollection = collect($vendors);
-        $uniqueVendorsCollection = $vendorsCollection->unique("id");
-        $uniqueVendorsArray =   $uniqueVendorsCollection->toArray();
+        $user = Auth::user();
+        $items = $this->cart->selectedItems($user);
+        $subtotal = $this->cart->subtotal($items);
+        $coupon = $this->cart->coupon($user);
         $address = UserAddresses::where([
             ["user_id", Auth::user()->id],
             ["is_default", true],
         ])->first();
         $addresses = UserAddresses::where('user_id', Auth::user()->id)->get();
         return view("frontend.pages.check-out", [
-            'vendors' => $uniqueVendorsArray,
-            'totalQuantity' => Cart::getTotalQuantity(),
+            'items' => $items,
+            'vendors' => $this->cart->vendors($items),
+            'totalQuantity' => $items->sum('quantity'),
+            'subtotal' => $subtotal,
+            'couponLabel' => $coupon ? $this->cart->couponLabel($coupon) : null,
+            'total' => $this->cart->total($user, $subtotal),
             'title' => $title,
             'address' => $address,
             'addresses' =>  $addresses,
@@ -45,7 +47,6 @@ class CheckOutController extends Controller
             'address_id' => 'required|exists:user_addresses,id',
         ]);
         $address = UserAddresses::findOrFail($request->address_id);
-        Cart::session("checked");
         // Store the address ID in the session for later use
         session()->put('user_delivery_address', $address->id);
         return response([

@@ -3,18 +3,20 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
-use App\Models\Coupon;
 use Illuminate\Http\Request;
-use Cart;
 use Illuminate\Support\Facades\Auth;
-use App\Models\ShopProfile;
-use Carbon\Carbon;
+use App\Exceptions\CartException;
+use App\Services\CartService;
 use App\Models\UserProductInteraction;
 use App\Services\RecommendationApiService;
 use App\Models\Product;
 
 class CartController extends Controller
 {
+    public function __construct(private readonly CartService $cart)
+    {
+    }
+
     public function getInteractions($userID,$interaction_types){
         return UserProductInteraction::where("user_id", $userID)
         ->orderBy("created_at", "desc")
@@ -33,20 +35,13 @@ class CartController extends Controller
     // return cart view
     public function index()
     {
-
         $title = "Cart";
-        Cart::session("checked")->clearCartConditions();
-        Cart::session("checked")->clear();
-        $userID = Auth::user()->id;
-        Cart::session($userID);
-        $vendors = array();
-        foreach (Cart::getContent() as $item) {
-            $vendors[] = ShopProfile::findOrFail($item->attributes['vendor_id'])->toArray();
-        }
+        $user = Auth::user();
+        $userID = $user->id;
+        $this->cart->resetCheckout($user);
+        $items = $this->cart->items($user);
+        $vendors = $this->cart->vendors($items);
 
-        $vendorsCollection = collect($vendors);
-        $uniqueVendorsCollection = $vendorsCollection->unique("id");
-        $uniqueVendorsArray =   $uniqueVendorsCollection->toArray();
         $bert4RecRecommendedProducts = collect();
         try{
             $recommendationService = new RecommendationApiService();
@@ -69,13 +64,13 @@ class CartController extends Controller
 
 
         return view("frontend.pages.cart", [
-            'vendors' => $uniqueVendorsArray,
-            'totalQuantity' => Cart::getTotalQuantity(),
+            'items' => $items,
+            'vendors' => $vendors,
+            'totalQuantity' => $items->sum('quantity'),
             'title' =>  $title,
             'bert4RecRecommendedProducts' => $bert4RecRecommendedProducts,
         ]);
     }
-
 
     // Add to cart
     public function addToCart(Request $request)
@@ -87,148 +82,102 @@ class CartController extends Controller
             ], 401);
         }
 
-        Cart::session(Auth::user()->id);
-
-        $item = $request->except('temp_id', 'attributes');
-        $isShowInMiniCart = Cart::get($request->id) ? false : true;
-        Cart::add($item);
-        if ($request->input("attributes")) {
-            $variants = array_merge(...json_decode($request->input("attributes"), true));
-
-            Cart::update($item['id'], ["attributes" =>  $variants]);
-        }
-
-        // Store user interaction
-        UserProductInteraction::create([
-            "user_id" => Auth::user()->id,
-            "product_id" => $request->temp_id,
-            "interaction_type" => UserProductInteraction::CART_ADD
+        $request->validate([
+            'product_id' => 'required|integer',
+            'quantity' => 'required|integer|min:1',
+            'variant_item_ids' => 'nullable|array',
+            'variant_item_ids.*' => 'integer',
         ]);
+
+        $user = Auth::user();
+        $product = Product::findOrFail($request->product_id);
+        $countBefore = $this->cart->items($user)->count();
+
+        try {
+            $item = $this->cart->add($user, $product, (int) $request->quantity, $request->input('variant_item_ids', []));
+        } catch (CartException $e) {
+            return response(["status" => 'error', "message" => $e->getMessage()], $e->status);
+        }
 
         return response([
             "status" => 'success',
             "message" => "Product was added to your cart",
-            "cart" => Cart::getTotalQuantity(),
-            "price" =>  $request->price,
-            "variants" => $variants,
-            "name" => $request->name,
-            "isShowInMiniCart" => $isShowInMiniCart,
+            "cart" => $this->cart->totalQuantity($user),
+            "price" => $item->unitPrice(),
+            "image_url" => asset($item->imagePath()),
+            "name" => $product->name,
+            "isShowInMiniCart" => $this->cart->items($user)->count() > $countBefore,
         ]);
     }
 
     // Update Cart
     public function update(Request $request)
     {
-        Cart::session(Auth::user()->id);
-        Cart::update($request->id, ['quantity' =>  array(
-            'relative' => false,
-            'value' => intval($request->quantity),
-        )]);
+        try {
+            $this->cart->setQuantity(Auth::user(), (int) $request->id, intval($request->quantity));
+        } catch (CartException $e) {
+            return response(['status' => "error", "message" => $e->getMessage()], $e->status);
+        }
         return response(['status' => "success"]);
     }
+
+    // Tick the chosen items for checkout and return their total
     public function get(Request $request)
     {
-        Cart::session("checked")->clear();
-        Cart::session(Auth::user()->id);
+        $user = Auth::user();
         if ($request->type == "all") {
-            if ($request->isCheck == 'true') {
-                $quantity = Cart::getTotalQuantity();
-                $totalPrice = Cart::getTotal();
-                foreach (Cart::getContent() as $item) {
-                    Cart::session("checked")->add($item->toArray());
-                }
-                return response([
-                    'total' => Cart::session("checked")->getTotal(),
-                    "quantity" => Cart::session("checked")->getTotalQuantity(),
-                ]);
-            } else {
-                return response([
-                    "total" => 0,
-                    "quantity" => 0,
-                ]);
-            }
+            if ($request->isCheck == 'true') $this->cart->select($user, null);
+            else $this->cart->select($user, []);
         } else {
-            $idArray = json_decode($request->ids);
-            foreach ($idArray as $id) {
-                $item = Cart::session(Auth::user()->id)->get($id)->toArray();
-                Cart::session("checked")->add($item);
-            }
-            return response([
-                'total' => Cart::session("checked")->getTotal(),
-                "quantity" => Cart::session("checked")->getTotalQuantity(),
-            ]);
+            $this->cart->select($user, json_decode($request->ids) ?? []);
         }
+
+        $selected = $this->cart->selectedItems($user);
+        return response([
+            'total' => $this->cart->total($user, $this->cart->subtotal($selected)),
+            "quantity" => $selected->sum('quantity'),
+        ]);
     }
     // Delete
     public function delete(string $id)
     {
-        Cart::session(Auth::user()->id);
-        Cart::remove($id);
-        return response(["status" => "success", "total" => Cart::getTotalQuantity()]);
+        try {
+            $this->cart->remove(Auth::user(), (int) $id);
+        } catch (CartException $e) {
+            return response(["status" => "error", "message" => $e->getMessage()], $e->status);
+        }
+        return response(["status" => "success", "total" => $this->cart->totalQuantity(Auth::user())]);
     }
 
     // Check coupon
     public function applyCoupon(Request $request)
     {
-        Cart::session("checked");
-        // Check is Cart session checked empty
-        if (count(Cart::getContent()) <= 0) {
+        $user = Auth::user();
+        $selected = $this->cart->selectedItems($user);
+        // Check any item is selected
+        if ($selected->isEmpty()) {
             return response([
                 "status" => "unsuccess",
                 "title" => "Please Select The Item",
             ]);
         }
-        $coupon = Coupon::where("code", $request->code)->first();
 
-        if ($coupon) {
-            // Check is coupon active
-            if (!$coupon->status) {
-                return response([
-                    "status" => "unsuccess",
-                    "title" => "Sorry :(( Your Coupon Is Not Available",
-                    "text" => "Let's Join Our Events To Get Coupon"
-                ]);
-            }
-            // Check is coupon expired
-            $currentTime = Carbon::now();
-            if (!$currentTime->between($coupon->start_date, $coupon->end_date)) {
-                return response([
-                    "status" => "unsuccess",
-                    "title" => "Sorry :(( Your Coupon Is Expired",
-                    "text" => "Let's Join Our Events To Get Coupon"
-                ]);
-            };
-            // Check is coupon applied
-            $cartConditions = Cart::getConditions();
-            foreach ($cartConditions as $condition) {
-                if ($condition->getName() == $coupon->name) {
-                    return response([
-                        "status" => "unsuccess",
-                        "title" => "Sorry :(( Your Coupon was applied",
-                    ]);
-                }
-            }
-
-            // Filter coupon
-            if ($coupon->discount == "percentage") $value = '-' . strval($coupon->discount) . '%';
-            else $value = '-' . strval($coupon->discount);
-            $condition = new \Darryldecode\Cart\CartCondition(array(
-                'name' => $coupon->name,
-                'type' => 'coupon',
-                'target' => 'total',
-                'value' => $value,
-            ));
-            Cart::condition($condition);
+        try {
+            $this->cart->applyCoupon($user, (string) $request->code);
+        } catch (CartException $e) {
             return response([
-                "status" => "success",
-                "title" => "Applied Coupon",
-                "total" => Cart::getTotal(),
-                "subtotal" => Cart::getSubTotal(),
+                "status" => "unsuccess",
+                "title" => $e->getMessage(),
+                "text" => "Let's Join Our Events To Get Coupon",
             ]);
-        } else return response([
-            "status" => "unsuccess",
-            "title" => "Sorry :(( Your Coupon Is Invalid",
-            "text" => "Let's Join Our Events To Get Coupon"
+        }
+
+        $subtotal = $this->cart->subtotal($selected);
+        return response([
+            "status" => "success",
+            "title" => "Applied Coupon",
+            "total" => $this->cart->total($user, $subtotal),
+            "subtotal" => $subtotal,
         ]);
     }
 }

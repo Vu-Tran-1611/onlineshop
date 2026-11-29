@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\Ai\ProductSearchController;
 use App\Http\Controllers\Api\Ai\ProductAvailabilityController;
 use App\Http\Controllers\Api\Ai\CatalogFilterController;
+use App\Http\Controllers\Api\Ai\CartController;
+use App\Http\Controllers\Api\Ai\CartTokenController;
 
 /*
 |--------------------------------------------------------------------------
@@ -27,3 +29,12 @@ Route::prefix('ai/products')->group(function () {
 });
 
 Route::get('ai/catalog/filters', [CatalogFilterController::class, 'index']);
+
+// Cart for AI agents: get a token with email and password, then send it as a Bearer token
+Route::post('ai/cart/token', [CartTokenController::class, 'store'])->middleware('throttle:5,1');
+
+Route::prefix('ai/cart')->middleware(['auth:sanctum', 'abilities:cart'])->group(function () {
+    Route::get('/', [CartController::class, 'index']);
+    Route::post('/items', [CartController::class, 'store']);
+    Route::delete('/items/{cartItemId}', [CartController::class, 'destroy'])->whereNumber('cartItemId');
+});

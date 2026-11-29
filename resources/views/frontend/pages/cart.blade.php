@@ -17,7 +17,7 @@
         </div>
         {{-- Loading --}}
 
-        @if (\Cart::getTotalQuantity() > 0)
+        @if ($totalQuantity > 0)
             <a href="/"
                 class="inline-flex items-center gap-2 mb-6 text-sky-600 hover:text-sky-800 transition text-md font-medium">
                 <i class="fa-solid fa-arrow-left"></i>
@@ -46,11 +46,11 @@
                             class="fa-solid fa-shop"></i>&emsp;{{ $vendor['name'] }}
                     </h1>
                     <div class="vendor-items">
-                        @foreach (Cart::getContent() as $cartItem)
+                        @foreach ($items as $cartItem)
                             @php
-                                $product = App\Models\Product::findOrFail($cartItem->attributes['product_id']);
+                                $product = $cartItem->product;
                             @endphp
-                            @if ($cartItem->attributes['vendor_id'] == $vendor['id'])
+                            @if ($product->shop_profile_id == $vendor['id'])
                                 <div class="my-5 flex justify-between items-center pb-3 border-b border-slate-200">
                                     <div class="w-[50%] flex items-center gap-10">
                                         <span class="w-[15%] flex items-center">
@@ -63,22 +63,20 @@
 
                                             &emsp;
                                             <img width="100"
-                                                src="{{ asset($cartItem->attributes['imageURL']) }}" /></span>
-                                        <b class="flex-1">{{ $cartItem->name }}</b>
+                                                src="{{ asset($cartItem->imagePath()) }}" /></span>
+                                        <b class="flex-1">{{ $product->name }}</b>
                                         <div class="flex-1">
-                                            @foreach ($cartItem->attributes as $key => $item)
-                                                @if ($key != 'brand_id' && $key != 'product_id' && $key != 'vendor_id' && $key != 'imageURL')
-                                                    <span class="capitalize">
-                                                        <b>{{ str_replace('_', ' ', $key) }}</b>:&emsp;{!! $item !!}
-                                                    </span>
-                                                    </br />
-                                                @endif
+                                            @foreach ($cartItem->variants() as $variantName => $itemName)
+                                                <span class="capitalize">
+                                                    <b>{{ str_replace('_', ' ', $variantName) }}</b>:&emsp;{{ $itemName }}
+                                                </span>
+                                                </br />
                                             @endforeach
                                         </div>
                                     </div>
 
                                     <span>$<span
-                                            class="price-quotation-{{ $cartItem->id }}">{{ $cartItem->price }}</span></span>
+                                            class="price-quotation-{{ $cartItem->id }}">{{ $cartItem->unitPrice() }}</span></span>
                                     <div class="flex">
                                         <p data-id="{{ $cartItem->id }}"
                                             class="decrease decrease-{{ $cartItem->id }} cursor-pointer border-2 border-slate-200 py-1 px-3">
@@ -93,7 +91,7 @@
                                             +</p>
                                     </div>
                                     <span class="text-sky-600">$<span
-                                            class="price-sum price-sum-{{ $cartItem->id }}">{{ $cartItem->getPriceSum() }}</span></span>
+                                            class="price-sum price-sum-{{ $cartItem->id }}">{{ $cartItem->lineTotal() }}</span></span>
                                     <button class="text-red-500 remove remove-{{ $cartItem->id }}"
                                         data-url="{{ route('user.cart.delete', $cartItem->id) }}">Delete</button
                                         class="text-red-500">

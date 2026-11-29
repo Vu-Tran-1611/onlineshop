@@ -72,6 +72,19 @@ For a whole category with no details ("do you have clothes?", "cosmetics"), the 
 
 A REST endpoint (`/api/ai/products/search`) allows the AI assistant to query products by keyword, category, sub-category, brand, price range, and product type. The endpoint is throttled at 60 requests per minute.
 
+### Cart (database) and AI Cart API
+
+Carts are stored in the `cart_items` table (one row per product and variant choice), so the website and AI agents share the same cart. `App\Services\CartService` holds all cart rules: prices are computed on the server, stock and variants are checked, and `is_selected` marks the items ticked for checkout.
+
+AI agents use the cart through Sanctum tokens that only allow cart actions and expire after 24 hours:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/ai/cart/token` | Shopper email and password return a cart token (5 per minute) |
+| GET | `/api/ai/cart` | List the cart with totals |
+| POST | `/api/ai/cart/items` | Add by `product_id` or `name`, with `quantity` and `variants` |
+| DELETE | `/api/ai/cart/items/{cart_item_id}` | Remove an item, or lower it with `quantity` |
+
 ## 4. Tech Stack
 
 - Backend: Laravel, PHP

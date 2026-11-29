@@ -14,7 +14,6 @@ use App\Models\Slider;
 use App\Models\SubCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use \Cart;
 use Illuminate\Support\Facades\Cache;
 use App\Services\RecommendationApiService;
 use Illuminate\Support\Facades\Log;
