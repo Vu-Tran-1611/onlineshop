@@ -118,24 +118,24 @@ class BotChatController extends Controller
     {
         $validated = $request->validate([
             'category_id' => 'required|integer',
-            'sub_category_id' => 'nullable|integer',
+            'sub_category_id' => 'required|integer',
         ]);
 
         $category = Category::where('status', 1)->find($validated['category_id']);
-        $subCategory = isset($validated['sub_category_id'])
-            ? SubCategory::where('status', 1)->where('category_id', $category?->id)->find($validated['sub_category_id'])
-            : null;
+        $subCategory = SubCategory::where('status', 1)
+            ->where('category_id', $category?->id)
+            ->find($validated['sub_category_id']);
 
-        if (!$category || (isset($validated['sub_category_id']) && !$subCategory)) {
+        if (!$category || !$subCategory) {
             return response()->json(['message' => 'Category not found.'], 404);
         }
 
-        $found = $this->productSearch->search(category: $category->name, subcategory: $subCategory?->name);
+        $found = $this->productSearch->search(category: $category->name, subcategory: $subCategory->name);
         $products = $this->loadProducts($found['products']->pluck('id')->all());
 
         // Same text as the button the user clicked, so the history reads the same
-        $question = $subCategory ? "Show me {$subCategory->name}" : "Show me All {$category->name}";
-        $label = $subCategory ? "{$subCategory->name} from {$category->name}" : "{$category->name} products";
+        $question = "Show me {$subCategory->name}";
+        $label = "{$subCategory->name} from {$category->name}";
         $answer = $products->isEmpty()
             ? "Sorry, there are no {$label} right now."
             : "Here are some {$label}.";

@@ -56,22 +56,22 @@
         </main>
 
         <footer class="border-t border-[#D5D9D9] bg-white p-3">
-            <form id="bot-chat-form" class="flex items-center gap-2" autocomplete="off">
+            <form id="bot-chat-form" class="flex items-end gap-2" autocomplete="off">
                 <label for="bot-chat-input" class="sr-only">Type your message</label>
-                <input
+                <textarea
                     id="bot-chat-input"
                     name="message"
-                    type="text"
-                    maxlength="500"
+                    rows="3"
+                    maxlength="2000"
                     required
-                    placeholder="Type your message..."
-                    class="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-md text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                >
+                    placeholder="Type your message... (Shift + Enter for a new line)"
+                    class="max-h-48 min-h-[5.5rem] min-w-0 flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-md leading-relaxed text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                ></textarea>
                 <button
                     id="bot-chat-send"
                     type="submit"
                     aria-label="Send message"
-                    class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-700 text-white transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                    class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-700 text-white transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
                 >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h16m0 0-6-6m6 6-6 6" />
@@ -154,7 +154,7 @@
 
             const bubbleClass =
                 sender === 'customer'
-                    ? 'max-w-[85%] rounded-2xl rounded-br-md bg-[#F0F2F2] px-3 py-2 text-base leading-relaxed text-[#0F1111]'
+                    ? 'max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[#F0F2F2] px-3 py-2 text-base leading-relaxed text-[#0F1111]'
                     : 'max-w-[90%] py-1 text-base leading-relaxed text-[#0F1111]';
 
             const $item = $('<li>').addClass(alignmentClass);
@@ -228,6 +228,21 @@
             appendBotHtmlMessage(reply.answer_html);
             appendProductCards(reply.products_html);
             appendBadges(reply.badges_html);
+        }
+
+        // Show a spinner while the saved conversation loads
+        function appendHistorySpinner() {
+            const $item = $('<li>', {
+                class: 'flex flex-1 flex-col items-center justify-center gap-3 py-10',
+                'data-role': 'history-loading',
+            });
+            $item.append(
+                $('<span>', { role: 'status', 'aria-label': 'Loading your chat' }).addClass(
+                    'h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-slate-800'
+                ),
+                $('<span>').addClass('text-sm font-medium text-slate-600').text('Loading your chat...')
+            );
+            $messagesList.append($item);
         }
 
         function appendTypingIndicator() {
@@ -343,10 +358,14 @@
 
         // Redraw the saved conversation, or greet when there is none
         function loadHistory() {
+            appendHistorySpinner();
+            setRequestState(true);
+
             $.ajax({
                 url: HISTORY_URL,
                 method: 'GET',
                 success: function (response) {
+                    $messagesList.find('[data-role="history-loading"]').remove();
                     const messages = response?.messages || [];
                     if (!messages.length) {
                         appendMessage(initialGreeting, 'bot');
@@ -361,7 +380,12 @@
                     });
                 },
                 error: function () {
+                    $messagesList.find('[data-role="history-loading"]').remove();
                     appendMessage(initialGreeting, 'bot');
+                },
+                complete: function () {
+                    setRequestState(false);
+                    $input.trigger('focus');
                 },
             });
         }
@@ -457,6 +481,20 @@
             });
         });
 
+        // Grow the message box with its text, up to its max height
+        function resizeInput() {
+            $input.css('height', 'auto').css('height', $input.prop('scrollHeight') + 'px');
+        }
+
+        $input.on('input', resizeInput);
+
+        $input.on('keydown', function (event) {
+            if (event.key === 'Enter' && !event.shiftKey && !event.originalEvent.isComposing) {
+                event.preventDefault();
+                $form.trigger('submit');
+            }
+        });
+
         $form.on('submit', function (event) {
             event.preventDefault();
 
@@ -470,6 +508,7 @@
             appendMessage(message, 'customer');
 
             $input.val('');
+            resizeInput();
             setRequestState(true);
             appendTypingIndicator();
 
