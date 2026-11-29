@@ -21,7 +21,6 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
 
-// Rate limited by the "api" limiter in RouteServiceProvider
 Route::prefix('ai/products')->group(function () {
     Route::match(['GET', 'POST'], '/search', [ProductSearchController::class, 'search']);
     Route::match(['GET', 'POST'], '/availability', [ProductAvailabilityController::class, 'show']);
