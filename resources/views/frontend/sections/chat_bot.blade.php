@@ -65,7 +65,7 @@
                     maxlength="2000"
                     required
                     placeholder="Send your question, we will help"
-                    class="max-h-48 min-h-[5.5rem] min-w-0 flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-md leading-relaxed text-slate-900 placeholder:text-slate-500 focus:border-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-700"
+                    class="max-h-48 min-h-[5.5rem] min-w-0 flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-md leading-relaxed text-slate-900 placeholder:text-slate-500 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-800"
                 ></textarea>
                 <button
                     id="bot-chat-send"
