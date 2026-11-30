@@ -76,7 +76,7 @@ A REST endpoint (`/api/ai/products/search`) allows the AI assistant to query pro
 
 Carts are stored in the `cart_items` table (one row per product and variant choice), so the website and AI agents share the same cart. `App\Services\CartService` holds all cart rules: prices are computed on the server, stock and variants are checked, and `is_selected` marks the items ticked for checkout.
 
-AI agents use the cart through Sanctum tokens that only allow cart actions and expire after 24 hours:
+AI agents use the cart through Sanctum tokens that only allow cart actions and expire after 7 days:
 
 | Method | Endpoint | Purpose |
 |---|---|---|

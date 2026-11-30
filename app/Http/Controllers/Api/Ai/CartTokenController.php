@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\Hash;
 class CartTokenController extends Controller
 {
     private const TOKEN_NAME = 'ai-cart';
-    private const TOKEN_HOURS = 24;
+    private const TOKEN_DAYS = 7;
 
-    // Trade a shopper's email and password for a cart-only token that expires in 24 hours
+    // Trade a shopper's email and password for a cart-only token that expires in 7 days
     public function store(Request $request): JsonResponse
     {
         $credentials = $request->validate([
@@ -32,7 +32,7 @@ class CartTokenController extends Controller
 
         // Keep one cart token per user
         $user->tokens()->where('name', self::TOKEN_NAME)->delete();
-        $expiresAt = now()->addHours(self::TOKEN_HOURS);
+        $expiresAt = now()->addDays(self::TOKEN_DAYS);
         $token = $user->createToken(self::TOKEN_NAME, ['cart'], $expiresAt);
 
         return response()->json([
