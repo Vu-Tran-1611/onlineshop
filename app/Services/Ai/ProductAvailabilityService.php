@@ -3,8 +3,11 @@
 namespace App\Services\Ai;
 
 use App\Models\Product;
+use App\Services\Search\ProductSearchIndex;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 
 class ProductAvailabilityService
@@ -12,6 +15,10 @@ class ProductAvailabilityService
     public const MATCH_EXACT = 'exact';
     public const MATCH_PARTIAL = 'partial';
     public const MATCH_NONE = 'none';
+
+    public function __construct(private readonly ProductSearchIndex $searchIndex)
+    {
+    }
 
 
     public function findByName(string $name, int $limit = 5): array
@@ -27,11 +34,9 @@ class ProductAvailabilityService
             return ['match_type' => self::MATCH_EXACT, 'products' => $exact];
         }
 
-        $partial = $this->baseQuery()
-            ->where('name', 'like', '%' . $this->escapeLike($name) . '%')
-            ->orderByRaw('CHAR_LENGTH(name)')
-            ->limit($limit)
-            ->get();
+        $partial = $this->searchIndex->enabled()
+            ? $this->searchPartial($name, $limit)
+            : $this->likePartial($name, $limit);
 
         return [
             'match_type' => $partial->isNotEmpty() ? self::MATCH_PARTIAL : self::MATCH_NONE,
@@ -39,6 +44,35 @@ class ProductAvailabilityService
         ];
     }
 
+
+    // Find partial matches with Meilisearch (typo and plural tolerant), most relevant first
+    private function searchPartial(string $name, int $limit): Collection
+    {
+        try {
+            // Keywords only, and every word must match, so unrelated products are left out
+            $ids = $this->searchIndex->ids($name, limit: $limit, matchingStrategy: 'all');
+        } catch (Throwable $e) {
+            Log::warning('Availability search failed, using database search', ['error' => $e->getMessage()]);
+
+            return $this->likePartial($name, $limit);
+        }
+
+        return $this->baseQuery()
+            ->whereIn('id', $ids)
+            ->get()
+            ->sortBy(fn (Product $product) => array_search($product->id, $ids))
+            ->values();
+    }
+
+    // Find partial matches whose name contains the text, shortest names first
+    private function likePartial(string $name, int $limit): Collection
+    {
+        return $this->baseQuery()
+            ->where('name', 'like', '%' . $this->escapeLike($name) . '%')
+            ->orderByRaw('CHAR_LENGTH(name)')
+            ->limit($limit)
+            ->get();
+    }
 
     private function baseQuery(): Builder
     {

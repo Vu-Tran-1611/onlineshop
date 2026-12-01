@@ -23,17 +23,19 @@ class ProductSearchIndex
     // Return IDs of active products matching the keywords and filters, most relevant first.
     // A semantic ratio (0-1) turns on hybrid search: 0 = keywords only, 1 = meaning only.
     // The score threshold hides weaker hybrid results.
+    // Matching strategy "last" (Meilisearch default) drops words from the end when needed; "all" keeps every word.
     public function ids(
         ?string $keywords,
         array $filters = [],
         array $sort = [],
         int $limit = 1000,
         ?float $semanticRatio = null,
-        float $scoreThreshold = self::SCORE_THRESHOLD
+        float $scoreThreshold = self::SCORE_THRESHOLD,
+        string $matchingStrategy = 'last'
     ): array {
         $keywords = trim((string) $keywords);
         $filter = implode(' AND ', array_merge(['status = 1', 'is_approved = 1'], $filters));
-        $options = ['filter' => $filter, 'limit' => $limit];
+        $options = ['filter' => $filter, 'limit' => $limit, 'matchingStrategy' => $matchingStrategy];
         if (!empty($sort)) {
             $options['sort'] = $sort;
         }
