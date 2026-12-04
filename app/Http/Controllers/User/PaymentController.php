@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Exceptions\CartException;
 use App\Http\Controllers\Controller;
 use App\Jobs\SendOrderNotificationMailJob;
 use App\Models\Order;
@@ -10,6 +11,7 @@ use Carbon\Carbon;
 use App\Services\CartService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Cashier;
 
 class PaymentController extends Controller
@@ -32,6 +34,36 @@ class PaymentController extends Controller
         $current = Carbon::now();
         $invoice_id = $user->id;
         $invoice_id .= $current->isoFormat('YYMMDDkkmm');
+
+        try {
+            // Take the stock and save the order together, so a failure leaves both unchanged
+            $order = DB::transaction(function () use ($user, $items, $subtotal, $coupon, $invoice_id, $payment_status, $payment_method) {
+                // A card order is already paid, so it is never refused here
+                $this->cart->takeStock($items, allowShortage: $payment_method === 'card');
+
+                return $this->createOrder($user, $items, $subtotal, $coupon, $invoice_id, $payment_status, $payment_method);
+            });
+        } catch (CartException $e) {
+            return redirect()->route('user.check-out')->with('error', $e->getMessage());
+        }
+        $this->cart->clearSelected($user);
+
+
+        SendOrderNotificationMailJob::dispatch(
+            $order->user,
+            $order,
+            'pending'
+        )->onQueue('emails');
+
+
+        session()->forget('user_delivery_address');
+        // Redirect so Back or refresh opens a GET page instead of resending the payment
+        return redirect()->route('user.payment.order-success', $order->id);
+    }
+
+    // Save the order and its products
+    private function createOrder($user, $items, $subtotal, $coupon, $invoice_id, $payment_status, $payment_method): Order
+    {
         $order =  Order::create([
             'invoice_id' =>  $invoice_id,
             'user_id' => $user->id,
@@ -57,19 +89,8 @@ class PaymentController extends Controller
                 "qty" => $item->quantity,
             ]);
         };
-        $this->cart->clearSelected($user);
 
-
-        SendOrderNotificationMailJob::dispatch(
-            $order->user,
-            $order,
-            'pending'
-        )->onQueue('emails');
-
-
-        session()->forget('user_delivery_address');
-        // Redirect so Back or refresh opens a GET page instead of resending the payment
-        return redirect()->route('user.payment.order-success', $order->id);
+        return $order;
     }
 
     // Show the success page of the user's own order
@@ -88,6 +109,13 @@ class PaymentController extends Controller
     {
 
         if ($request->payment_method == 'cash') return self::store(0, 'cash');
+
+        // Check stock before sending the shopper to Stripe
+        try {
+            $this->cart->checkStockFor($this->cart->selectedItems($request->user()));
+        } catch (CartException $e) {
+            return redirect()->route('user.check-out')->with('error', $e->getMessage());
+        }
         $priceIDs = array();
         $stripe = new \Stripe\StripeClient(config('services.stripe.secret'));
         foreach ($this->cart->selectedItems($request->user()) as $item) {

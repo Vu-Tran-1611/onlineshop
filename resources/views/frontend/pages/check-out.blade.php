@@ -69,6 +69,13 @@
             </div>
         </div>
 
+        {{-- Order error, e.g. not enough stock --}}
+        @if (session('error'))
+            <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-red-700">
+                <i class="fa-solid fa-circle-exclamation mr-2"></i>{{ session('error') }}
+            </div>
+        @endif
+
         {{-- Cart Items --}}
         @if ($totalQuantity > 0)
             <div class="bg-white rounded-xl shadow-lg px-8 py-6 mb-10">

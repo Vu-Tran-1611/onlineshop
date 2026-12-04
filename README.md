@@ -84,7 +84,7 @@ A REST endpoint (`/api/ai/products/search`) allows the AI assistant to query pro
 
 ### Cart (database) and AI Cart API
 
-Carts are stored in the `cart_items` table (one row per product and variant choice), so the website and AI agents share the same cart. `App\Services\CartService` holds all cart rules: prices are computed on the server, stock and variants are checked, and `is_selected` marks the items ticked for checkout.
+Carts are stored in the `cart_items` table (one row per product and variant choice), so the website and AI agents share the same cart. `App\Services\CartService` holds all cart rules: prices are computed on the server, stock and variants are checked, and `is_selected` marks the items ticked for checkout. Placing an order locks the products, checks stock again and reduces it in the same database transaction as the order, so two shoppers cannot buy the same last units; card payments are checked before going to Stripe.
 
 AI agents use the cart through Sanctum tokens that only allow cart actions and expire after 7 days:
 
