@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Ai\ProductAvailabilityController;
 use App\Http\Controllers\Api\Ai\CatalogFilterController;
 use App\Http\Controllers\Api\Ai\CartController;
 use App\Http\Controllers\Api\Ai\CartTokenController;
+use App\Http\Controllers\Api\Ai\ProductDetailsController;
 
 /*
 |--------------------------------------------------------------------------
@@ -26,11 +27,11 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 Route::prefix('ai/products')->group(function () {
     Route::match(['GET', 'POST'], '/search', [ProductSearchController::class, 'search']);
     Route::match(['GET', 'POST'], '/availability', [ProductAvailabilityController::class, 'show']);
+    Route::match(['GET', 'POST'], '/details', [ProductDetailsController::class, 'show']);
 });
 
 Route::get('ai/catalog/filters', [CatalogFilterController::class, 'index']);
 
-// Cart for AI agents: get a token with email and password, then send it as a Bearer token
 Route::post('ai/cart/token', [CartTokenController::class, 'store'])->middleware('throttle:5,1');
 
 Route::prefix('ai/cart')->middleware(['auth:sanctum', 'abilities:cart'])->group(function () {

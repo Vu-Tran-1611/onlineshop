@@ -76,6 +76,10 @@ A REST endpoint (`/api/ai/products/search`) allows the AI assistant to query pro
 
 `/api/ai/products/availability?name=...` returns stock and current price by product name. An exact name is matched in the database first; otherwise Meilisearch finds partial matches (typo and plural tolerant, every word must match), falling back to a database `LIKE` search when Meilisearch is off or fails.
 
+### AI Product Details API
+
+`/api/ai/products/details?product_id=...` or `?name=...` returns a product's full name, brand, category, SKU, prices (sale-aware), stock, image URL and link, e.g. for a price-match agent. Name lookup works like the availability API (exact first, then Meilisearch partial matches).
+
 ### Cart (database) and AI Cart API
 
 Carts are stored in the `cart_items` table (one row per product and variant choice), so the website and AI agents share the same cart. `App\Services\CartService` holds all cart rules: prices are computed on the server, stock and variants are checked, and `is_selected` marks the items ticked for checkout.
