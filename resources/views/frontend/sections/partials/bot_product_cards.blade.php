@@ -68,7 +68,7 @@
 
                 <div class="mt-4 flex flex-wrap items-center gap-2">
                     <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
-                        class="inline-flex min-w-[7.5rem] items-center justify-center rounded-lg border border-transparent bg-sky-600 px-4 py-1.5 font-medium text-white transition-all hover:bg-sky-700">
+                        class="inline-flex min-w-[7.5rem] items-center justify-center rounded-lg border border-transparent bg-sky-700 px-4 py-1.5 font-medium text-white transition-all hover:bg-sky-800">
                         View details
                     </a>
                     {{-- Confirm/Cancel for an add-to-cart waiting for the shopper --}}

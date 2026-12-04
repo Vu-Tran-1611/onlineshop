@@ -15,11 +15,11 @@
 
     <div class="mt-4 flex flex-wrap gap-2">
         <a href="{{ route('login') }}"
-            class="inline-flex min-w-[7.5rem] items-center justify-center rounded-lg border border-transparent bg-sky-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-sky-700">
+            class="inline-flex min-w-[7.5rem] items-center justify-center rounded-lg border border-transparent bg-sky-700 px-4 py-1.5 font-medium text-white transition-colors hover:bg-sky-800">
             Log in
         </a>
         <a href="{{ route('register') }}"
-            class="inline-flex min-w-[7.5rem] items-center justify-center rounded-lg border border-sky-600 bg-white px-4 py-1.5 font-medium text-sky-700 transition-colors hover:bg-sky-50">
+            class="inline-flex min-w-[7.5rem] items-center justify-center rounded-lg border border-sky-700 bg-white px-4 py-1.5 font-medium text-sky-800 transition-colors hover:bg-sky-50">
             Create account
         </a>
     </div>

@@ -44,7 +44,7 @@
                 Subtotal <span class="font-bold text-slate-900">{{ $money($summary['subtotal']) }}</span>
             </span>
             <a href="{{ route('user.cart') }}"
-                class="rounded-lg bg-sky-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-sky-700">Go to cart</a>
+                class="rounded-lg bg-sky-700 px-3 py-1.5 font-medium text-white transition-colors hover:bg-sky-800">Go to cart</a>
         </div>
     @endif
 </div>
