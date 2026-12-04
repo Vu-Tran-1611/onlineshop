@@ -240,10 +240,10 @@
                     </div>
 
                     <div style="background-image: url('{{ asset('uploads/no_product.png') }}')"
-                        class=" text-sky-800 min-h-[100px] bg-center bg-contain bg-no-repeat cart-hidden  font-thin {{ $navCartQuantity <= 0 ? 'block' : 'hidden' }}">
+                        class=" text-sky-800 min-h-[260px] mt-4 bg-center bg-contain bg-no-repeat cart-hidden  font-thin {{ $navCartQuantity <= 0 ? 'block' : 'hidden' }}">
                     </div>
                     <p
-                        class="text-xl text-center text-slate-500 empty-cart-message {{ $navCartQuantity > 0 ? 'hidden' : 'block' }}">
+                        class="text-2xl text-center text-slate-500 py-6 empty-cart-message {{ $navCartQuantity > 0 ? 'hidden' : 'block' }}">
                         Your Cart Is Empty
                     </p>
                     <div
