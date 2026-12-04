@@ -148,6 +148,12 @@ class ChatCartService
         ))->implode('; ') ?: null;
     }
 
+    // Render the navbar mini cart items, so the page shows chat changes without a reload
+    public function renderMiniCart(User $user): string
+    {
+        return view('frontend.layout.partials.mini_cart_items', ['items' => $this->cart->items($user)])->render();
+    }
+
     public function totalQuantity(User $user): int
     {
         return $this->cart->totalQuantity($user);

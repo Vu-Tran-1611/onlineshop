@@ -223,25 +223,13 @@
 
                 {{-- Cart  --}}
                 <div
-                    class="absolute z-[100]  rounded-xl group-hover/minicart:block hidden border-2 border-slate-300 shadow-2xl p-3 right-0 top-[50px] bg-white text-black w-[400px]">
+                    class="absolute z-[100]  rounded-xl group-hover/minicart:block hidden border-2 border-slate-300 shadow-2xl p-3 right-0 top-[50px] bg-white text-black w-[440px]">
 
                     <div class="cart-show {{ $navCartQuantity <= 0 ? 'hidden' : 'block' }}">
-                        <h1 class="py-3 text-xl font-semibold text-center text-sky-700">New Added Item</h1>
-                        <ul class="cart-mini">
+                        <h1 class="py-3 text-xl font-semibold text-center text-sky-700">Your Cart</h1>
+                        <ul class="cart-mini max-h-[360px] overflow-y-auto">
                             @if (Auth::check())
-                                @if ($navCartItems->isNotEmpty())
-                                    @foreach ($navCartItems as $item)
-                                        <li data-url="{{ route('user.cart') }}"
-                                            class="flex cart-item hover:bg-slate-100 p-2 justify-between leading-[80px] items-center">
-                                            <span class="flex gap-2 items-center">
-                                                <span><img width="50"
-                                                        src="{{ asset($item->imagePath()) }}" /></span>
-                                                <span>{{ \Illuminate\Support\Str::limit($item->product->name, 20) }}</span>
-                                            </span>
-                                            <span class="text-sky-600 font-semibold">${{ $item->unitPrice() }}</span>
-                                        </li>
-                                    @endforeach
-                                @endif
+                                @include('frontend.layout.partials.mini_cart_items', ['items' => $navCartItems])
                             @else
                                 <div class="text-center">Please <a href="{{ route('login') }}"
                                         class="text-sky-600 underline">login</a> to see your

@@ -120,3 +120,14 @@ function productUrl(string $slug): string
 {
     return rtrim(config('app.url'), '/') . route('product', ['product' => $slug], false);
 }
+
+// Turn a product description into plain text, without the leading bold title
+function descriptionText(?string $html): string
+{
+    $html = (string) $html;
+    if (preg_match_all('/<p[^>]*>(.*?)<\/p>/is', $html, $matches) && !empty($matches[1])) {
+        $html = implode(' ', $matches[1]);
+    }
+
+    return \Illuminate\Support\Str::squish(strip_tags(str_replace('<', ' <', $html)));
+}

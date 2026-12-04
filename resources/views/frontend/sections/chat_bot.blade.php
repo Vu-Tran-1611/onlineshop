@@ -233,14 +233,17 @@
             appendProductCards(reply.confirm_html);
             appendProductCards(reply.login_html);
             if (reply.cart_quantity !== null && reply.cart_quantity !== undefined) {
-                updateCartCount(reply.cart_quantity);
+                updateCartCount(reply.cart_quantity, reply.mini_cart_html);
             }
         }
 
-        // Update the navbar cart count after the assistant changed the cart
-        function updateCartCount(quantity) {
+        // Update the navbar cart count and mini cart list after the assistant changed the cart
+        function updateCartCount(quantity, miniCartHtml) {
             const hasItems = quantity > 0;
             $('.cart-qty').text(quantity);
+            if (typeof miniCartHtml === 'string') {
+                $('.cart-mini').html(miniCartHtml);
+            }
             $('.cart-show').toggleClass('hidden', !hasItems).toggleClass('block', hasItems);
             $('.cart-hidden').toggleClass('hidden', hasItems).toggleClass('block', !hasItems);
             $('.empty-cart-message').toggleClass('hidden', hasItems).toggleClass('block', !hasItems);

@@ -102,6 +102,14 @@ class ChatMemoryService
         }, $messages, array_keys($messages));
     }
 
+    // Remove memory notes the AI may have copied into its answer; they are for the AI only
+    public function stripNotes(string $answer): string
+    {
+        $notes = '/\s*\[(Shown products|Shown cart items|Offered subcategories|Waiting for confirmation):[^\]]*\]/';
+
+        return trim(preg_replace($notes, '', $answer));
+    }
+
     // Delete a conversation
     public function clear(string $id): void
     {

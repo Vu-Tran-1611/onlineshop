@@ -738,19 +738,8 @@
                                     $(".cart-qty").html(response.cart);
                                     $(".cart-show").removeClass("hidden");
                                     $(".cart-hidden").addClass("hidden");
-                                    // Append new item to mini cart
-                                    if (response.isShowInMiniCart) {
-                                        const li = `
-                                                            <li class="flex hover:bg-slate-100 p-2 justify-between leading-[80px] items-center">
-                                                                <span class="flex gap-2 items-center">
-                                                                    <span><img width="50" src="${response.image_url}" /></span>
-                                                                    <span>${ response.name.length > 30 ? response.name.substring(0, 30) + '...' : response.name }</span>
-                                                                </span>
-                                                                <span class="text-sky-600">$${response.price }</span>
-                                                            </li>
-                                                    `
-                                        $(".cart-mini").append(li);
-                                    }
+                                    // Redraw the mini cart with quantities and the subtotal
+                                    $(".cart-mini").html(response.mini_cart_html);
                                     $(".view-cart-button").removeClass("hidden").addClass("block");
                                     $(".empty-cart-message").removeClass("block").addClass(
                                         "hidden");

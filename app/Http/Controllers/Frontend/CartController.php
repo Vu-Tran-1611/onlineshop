@@ -110,6 +110,8 @@ class CartController extends Controller
             "image_url" => asset($item->imagePath()),
             "name" => $product->name,
             "isShowInMiniCart" => $this->cart->items($user)->count() > $countBefore,
+            // Full mini cart, so the navbar shows quantities and the subtotal
+            "mini_cart_html" => view('frontend.layout.partials.mini_cart_items', ['items' => $this->cart->items($user)])->render(),
         ]);
     }
 

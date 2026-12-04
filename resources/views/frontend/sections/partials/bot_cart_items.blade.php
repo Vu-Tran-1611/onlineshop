@@ -24,6 +24,10 @@
                             {{ collect($item->variants())->map(fn ($value, $name) => "{$name}: {$value}")->implode(' · ') }}
                         </p>
                     @endif
+                    @php($shortText = descriptionText($item->product->short_description))
+                    @if ($shortText !== '')
+                        <p class="mt-1 line-clamp-2 text-sm text-slate-600">{{ $shortText }}</p>
+                    @endif
                     <p class="mt-auto pt-2 text-sm text-slate-600">
                         {{ $item->quantity }} × {{ $money($item->unitPrice()) }}
                         = <span class="text-base font-bold text-orange-700">{{ $money($item->lineTotal()) }}</span>

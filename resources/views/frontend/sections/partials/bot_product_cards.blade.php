@@ -1,15 +1,5 @@
 {{-- Product cards for the shopping assistant --}}
 @php
-    // Return description text without the leading bold title
-    $descriptionText = function (?string $html): string {
-        $html = (string) $html;
-        if (preg_match_all('/<p[^>]*>(.*?)<\/p>/is', $html, $matches) && !empty($matches[1])) {
-            $html = implode(' ', $matches[1]);
-        }
-
-        return \Illuminate\Support\Str::squish(strip_tags(str_replace('<', ' <', $html)));
-    };
-
     // Format a price with thousands separators
     $money = fn ($value) => '$' . number_format((float) $value, fmod((float) $value, 1) ? 2 : 0);
 @endphp
@@ -21,8 +11,8 @@
             $rating = round((float) $p->averageRating(), 1);
             $reviews = $p->numberOfReviews();
             $type = getProductType($p);
-            $shortText = $descriptionText($p->short_description);
-            $longText = $descriptionText($p->long_description);
+            $shortText = descriptionText($p->short_description);
+            $longText = descriptionText($p->long_description);
             $url = route('product', ['product' => $p->slug]);
         @endphp
 
@@ -76,11 +66,15 @@
                     <p class="mt-3 border-t border-slate-100 pt-3 text-sm leading-relaxed text-slate-500">{{ $longText }}</p>
                 @endif
 
-                <div class="mt-4">
+                <div class="mt-4 flex flex-wrap items-center gap-2">
                     <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
-                        class="inline-flex items-center rounded-lg bg-sky-600 px-4 py-1.5 font-medium text-white transition-all hover:bg-sky-700">
+                        class="inline-flex min-w-[7.5rem] items-center justify-center rounded-lg border border-transparent bg-sky-600 px-4 py-1.5 font-medium text-white transition-all hover:bg-sky-700">
                         View details
                     </a>
+                    {{-- Confirm/Cancel for an add-to-cart waiting for the shopper --}}
+                    @if (($confirm['product_id'] ?? null) === $p->id)
+                        @include('frontend.sections.partials.bot_confirm_buttons', ['actionId' => $confirm['action_id']])
+                    @endif
                 </div>
             </div>
         </li>

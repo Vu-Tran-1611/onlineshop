@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\SubCategory;
+use App\Models\User;
 use App\Services\Ai\ProductSearchService;
 use App\Services\Chat\ChatCartService;
 use App\Services\Chat\ChatMemoryService;
@@ -62,7 +63,7 @@ class BotChatController extends Controller
                 ]));
 
             if ($response->successful()) {
-                $answer = trim((string) $response->json('response', ''));
+                $answer = $this->memory->stripNotes((string) $response->json('response', ''));
                 $products = $this->loadProducts($response->json('products', []));
                 $badgeCategories = $this->loadBadgeCategories('name', $response->json('narrow_categories', []));
                 $cart = [
@@ -70,6 +71,10 @@ class BotChatController extends Controller
                     'pending' => $this->chatCart->pendingFromAi($user, $response->json('pending_action')),
                     'login' => (bool) $response->json('login_required', false),
                 ];
+                // Send a guest back to this page after they log in
+                if ($cart['login'] && !$user) {
+                    $request->session()->put('url.intended', url()->previous());
+                }
 
                 $this->memory->append($conversationId, Auth::id(), $conversation, [
                     $this->message('user', $validated['message']),
@@ -80,11 +85,9 @@ class BotChatController extends Controller
                 return response()->json(array_merge([
                     'answer' => $answer,
                     'answer_html' => $this->renderAnswer($answer),
-                    'products_html' => $this->renderProducts($products),
+                    'products_html' => $this->renderProducts($products, $this->addToConfirm($cart['pending'], isLast: true)),
                     'badges_html' => $this->renderBadges($badgeCategories),
-                ], $this->cartReply($cart, isLast: true), [
-                    'cart_quantity' => $user && $response->json('cart_changed') ? $this->chatCart->totalQuantity($user) : null,
-                ]));
+                ], $this->cartReply($cart, isLast: true), $this->cartChange($user, (bool) $response->json('cart_changed'))));
             }
 
             $details = $response->json();
@@ -128,7 +131,7 @@ class BotChatController extends Controller
                 'role' => $message['role'],
                 'content' => $message['content'],
                 'answer_html' => $message['role'] === 'assistant' ? $this->renderAnswer($message['content']) : null,
-                'products_html' => $this->renderProducts($products),
+                'products_html' => $this->renderProducts($products, $this->addToConfirm($cart['pending'], $index === $lastIndex)),
                 'badges_html' => $this->renderBadges($badgeCategories),
             ], $this->cartReply($cart, isLast: $index === $lastIndex));
         }, $stored, array_keys($stored));
@@ -217,9 +220,7 @@ class BotChatController extends Controller
             'answer_html' => $this->renderAnswer($result['answer']),
             'products_html' => '',
             'badges_html' => '',
-        ], $this->cartReply($cart, isLast: true), [
-            'cart_quantity' => $validated['decision'] === 'confirm' ? $this->chatCart->totalQuantity($user) : null,
-        ]));
+        ], $this->cartReply($cart, isLast: true), $this->cartChange($user, $validated['decision'] === 'confirm')));
     }
 
     // Delete the conversation and forget its cookie
@@ -306,6 +307,19 @@ class BotChatController extends Controller
         ];
     }
 
+    // Return the new cart count and mini cart items when the cart changed, so the navbar updates
+    private function cartChange(?User $user, bool $changed): array
+    {
+        if (!$user || !$changed) {
+            return ['cart_quantity' => null, 'mini_cart_html' => null];
+        }
+
+        return [
+            'cart_quantity' => $this->chatCart->totalQuantity($user),
+            'mini_cart_html' => $this->chatCart->renderMiniCart($user),
+        ];
+    }
+
     // Render cart cards, Confirm/Cancel buttons (only on the last answer) and a log in button
     private function cartReply(array $cart, bool $isLast): array
     {
@@ -313,7 +327,8 @@ class BotChatController extends Controller
 
         return [
             'cart_html' => $this->chatCart->renderItems(Auth::user(), $cart['items'] ?? collect()),
-            'confirm_html' => $pending && $isLast
+            // An add shows its buttons on the product card instead
+            'confirm_html' => $pending && $isLast && $pending['type'] !== 'add'
                 ? view('frontend.sections.partials.bot_confirm', ['actionId' => $pending['id']])->render()
                 : '',
             'login_html' => !empty($cart['login']) && !Auth::check()
@@ -331,12 +346,20 @@ class BotChatController extends Controller
         ]);
     }
 
+    // Return the product and action that get Confirm/Cancel buttons on the product card (adds only)
+    private function addToConfirm(?array $pending, bool $isLast): ?array
+    {
+        return $pending && $isLast && $pending['type'] === 'add'
+            ? ['product_id' => $pending['product_id'], 'action_id' => $pending['id']]
+            : null;
+    }
+
     // Render product cards, or nothing when there are no products
-    private function renderProducts(Collection $products): string
+    private function renderProducts(Collection $products, ?array $confirm = null): string
     {
         return $products->isEmpty()
             ? ''
-            : view('frontend.sections.partials.bot_product_cards', compact('products'))->render();
+            : view('frontend.sections.partials.bot_product_cards', compact('products', 'confirm'))->render();
     }
 
     // Render subcategory badges, or nothing when there are none
