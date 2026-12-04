@@ -109,7 +109,7 @@ class ChatCartService
                 $variantIds = $this->cart->variantIdsFromNames($product, $pending['variants']);
                 $item = $this->cart->add($user, $product, $pending['quantity'], $variantIds);
 
-                return ['answer' => "Done! I added {$pending['quantity']} x {$product->name} to your cart.",
+                return ['answer' => "Done! I added {$pending['quantity']} {$product->name} to your cart.",
                     'items' => $this->items($user, [$item->id])];
             }
 

@@ -62,6 +62,29 @@ class CartController extends Controller
         ], 201);
     }
 
+    // Set an item's quantity to an exact number, e.g. "make it 2"
+    public function update(Request $request, int $cartItemId): JsonResponse
+    {
+        $data = $request->validate([
+            'quantity' => ['required', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $user = $request->user();
+
+        try {
+            $item = $this->cart->setQuantity($user, $cartItemId, (int) $data['quantity']);
+        } catch (CartException $e) {
+            return $this->error($e);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Set the quantity to {$item->quantity}.",
+            'item' => $this->itemData($item->load('product.productImageGalleries')),
+            'cart' => $this->cartTotals($user),
+        ]);
+    }
+
     // Remove an item, or only lower its quantity when "quantity" is given
     public function destroy(Request $request, int $cartItemId): JsonResponse
     {

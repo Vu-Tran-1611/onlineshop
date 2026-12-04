@@ -37,5 +37,6 @@ Route::post('ai/cart/token', [CartTokenController::class, 'store'])->middleware(
 Route::prefix('ai/cart')->middleware(['auth:sanctum', 'abilities:cart'])->group(function () {
     Route::get('/', [CartController::class, 'index']);
     Route::post('/items', [CartController::class, 'store']);
+    Route::patch('/items/{cartItemId}', [CartController::class, 'update'])->whereNumber('cartItemId');
     Route::delete('/items/{cartItemId}', [CartController::class, 'destroy'])->whereNumber('cartItemId');
 });

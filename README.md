@@ -68,7 +68,7 @@ Conversations are kept in Redis (`app/Services/Chat/ChatMemoryService.php`) for 
 
 For a whole category with no details ("do you have clothes?", "cosmetics"), the assistant asks which kind and the chat box shows the category's subcategories as buttons, built from the database. A click calls `POST /bot-chat/browse`, which searches that subcategory directly in Laravel (no AI call) and saves it to the conversation, so follow-ups like "which one is cheaper?" work.
 
-The assistant can also manage the shopper's cart ("show my cart", "add the second one", "remove the hoodie"). For each chat message from a logged-in shopper, `ChatCartService` creates a cart-only Sanctum token that lasts 5 minutes, sends it to the AI service, and deletes it once the answer arrives; guests get a "Log in" button instead. Cart rows are shown as cart cards (variants, quantity, line total, subtotal) and the navbar cart count updates. When a change needs the shopper's OK (an interpreted request, a partial name, several rows, or emptying the cart), the answer shows Confirm/Cancel buttons: a click calls `POST /bot-chat/confirm`, which carries out the saved action in Laravel (no AI call). A pending action is valid only for the very next message, and typing "yes" also confirms it.
+The assistant can also manage the shopper's cart ("show my cart", "add the second one", "remove the hoodie"). For each chat message from a logged-in shopper, `ChatCartService` creates a cart-only Sanctum token that lasts 5 minutes, sends it to the AI service, and deletes it once the answer arrives; guests get a "Log in" button instead. Cart rows are shown as cart cards (variants, quantity, line total, subtotal) and the navbar cart count updates. When a change needs the shopper's OK (an interpreted request, a partial name, several rows, or emptying the cart), the answer shows Confirm/Cancel buttons: a click calls `POST /bot-chat/confirm`, which carries out the saved action in Laravel (no AI call). A pending action is valid only for the very next message, and typing "yes" also confirms it. Logging in starts a new chat (`App\Listeners\ResetChatOnLogin`).
 
 ### AI Product Search API
 
@@ -93,6 +93,7 @@ AI agents use the cart through Sanctum tokens that only allow cart actions and e
 | POST | `/api/ai/cart/token` | Shopper email and password return a cart token (5 per minute) |
 | GET | `/api/ai/cart` | List the cart with totals |
 | POST | `/api/ai/cart/items` | Add by `product_id` or `name`, with `quantity` and `variants` |
+| PATCH | `/api/ai/cart/items/{cart_item_id}` | Set an item to an exact `quantity` (1-100) |
 | DELETE | `/api/ai/cart/items/{cart_item_id}` | Remove an item, or lower it with `quantity` |
 
 ## 4. Tech Stack
