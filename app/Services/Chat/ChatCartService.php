@@ -7,6 +7,7 @@ use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\CartService;
+use App\Services\VariantService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Support\Str;
@@ -20,8 +21,10 @@ class ChatCartService
     // A token only has to last for one chat request
     private const TOKEN_MINUTES = 5;
 
-    public function __construct(private readonly CartService $cart)
-    {
+    public function __construct(
+        private readonly CartService $cart,
+        private readonly VariantService $variants,
+    ) {
     }
 
     // Create a cart-only token for one chat message; only active shoppers get one
@@ -106,7 +109,7 @@ class ChatCartService
                 if (!$product) {
                     throw new CartException('product_not_found', 'This product is no longer available.', 404);
                 }
-                $variantIds = $this->cart->variantIdsFromNames($product, $pending['variants']);
+                $variantIds = $this->variants->idsFromNames($product, $pending['variants']);
                 $item = $this->cart->add($user, $product, $pending['quantity'], $variantIds);
 
                 return ['answer' => "Done! I added {$pending['quantity']} {$product->name} to your cart.",

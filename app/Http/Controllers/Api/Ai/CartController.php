@@ -7,15 +7,20 @@ use App\Http\Controllers\Controller;
 use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Ai\ProductAvailabilityService;
 use App\Services\CartService;
+use App\Services\VariantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 // Let AI agents read, add to and remove from the token owner's cart
 class CartController extends Controller
 {
-    public function __construct(private readonly CartService $cart)
-    {
+    public function __construct(
+        private readonly CartService $cart,
+        private readonly VariantService $variants,
+        private readonly ProductAvailabilityService $lookup,
+    ) {
     }
 
     // Return every item in the cart with totals
@@ -48,7 +53,7 @@ class CartController extends Controller
 
         try {
             $product = $this->findProduct($data);
-            $variantIds = $this->cart->variantIdsFromNames($product, $data['variants'] ?? []);
+            $variantIds = $this->variants->idsFromNames($product, $data['variants'] ?? []);
             $item = $this->cart->add($user, $product, (int) ($data['quantity'] ?? 1), $variantIds);
         } catch (CartException $e) {
             return $this->error($e);
@@ -120,7 +125,8 @@ class CartController extends Controller
             return $product;
         }
 
-        $matches = $this->cart->findProductsByName($data['name']);
+        // Same name lookup as the availability API: exact first, then Meilisearch partial matches
+        $matches = $this->lookup->findByName($data['name'])['products'];
 
         if ($matches->isEmpty()) {
             throw new CartException('product_not_found', "No product matches \"{$data['name']}\".", 404);
@@ -138,7 +144,8 @@ class CartController extends Controller
             );
         }
 
-        return $matches->first();
+        // The lookup loads only a few columns, so load the full product for adding
+        return Product::findOrFail($matches->first()->id);
     }
 
     private function itemData(CartItem $item): array

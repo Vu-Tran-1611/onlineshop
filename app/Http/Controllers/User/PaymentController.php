@@ -9,6 +9,8 @@ use App\Models\Order;
 use App\Models\OrderProduct;
 use Carbon\Carbon;
 use App\Services\CartService;
+use App\Services\CouponService;
+use App\Services\StockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +18,11 @@ use Laravel\Cashier\Cashier;
 
 class PaymentController extends Controller
 {
-    public function __construct(private readonly CartService $cart)
-    {
+    public function __construct(
+        private readonly CartService $cart,
+        private readonly CouponService $coupons,
+        private readonly StockService $stock,
+    ) {
     }
 
     // Cash Payment
@@ -30,7 +35,7 @@ class PaymentController extends Controller
             return redirect()->route('user.profile.orders');
         }
         $subtotal = $this->cart->subtotal($items);
-        $coupon = $this->cart->coupon($user);
+        $coupon = $this->coupons->current($user);
         $current = Carbon::now();
         $invoice_id = $user->id;
         $invoice_id .= $current->isoFormat('YYMMDDkkmm');
@@ -39,7 +44,7 @@ class PaymentController extends Controller
             // Take the stock and save the order together, so a failure leaves both unchanged
             $order = DB::transaction(function () use ($user, $items, $subtotal, $coupon, $invoice_id, $payment_status, $payment_method) {
                 // A card order is already paid, so it is never refused here
-                $this->cart->takeStock($items, allowShortage: $payment_method === 'card');
+                $this->stock->take($items, allowShortage: $payment_method === 'card');
 
                 return $this->createOrder($user, $items, $subtotal, $coupon, $invoice_id, $payment_status, $payment_method);
             });
@@ -68,7 +73,7 @@ class PaymentController extends Controller
             'invoice_id' =>  $invoice_id,
             'user_id' => $user->id,
             'sub_total' => $subtotal,
-            'total' => $this->cart->total($user, $subtotal),
+            'total' => $this->coupons->total($user, $subtotal),
             "product_qty" => $items->sum('quantity'),
             "payment_method" => $payment_method,
             "payment_status" => $payment_status,
@@ -112,7 +117,7 @@ class PaymentController extends Controller
 
         // Check stock before sending the shopper to Stripe
         try {
-            $this->cart->checkStockFor($this->cart->selectedItems($request->user()));
+            $this->stock->checkItems($this->cart->selectedItems($request->user()));
         } catch (CartException $e) {
             return redirect()->route('user.check-out')->with('error', $e->getMessage());
         }

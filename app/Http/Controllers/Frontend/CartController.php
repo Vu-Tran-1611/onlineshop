@@ -7,14 +7,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Exceptions\CartException;
 use App\Services\CartService;
+use App\Services\CouponService;
 use App\Models\UserProductInteraction;
 use App\Services\RecommendationApiService;
 use App\Models\Product;
 
 class CartController extends Controller
 {
-    public function __construct(private readonly CartService $cart)
-    {
+    public function __construct(
+        private readonly CartService $cart,
+        private readonly CouponService $coupons,
+    ) {
     }
 
     public function getInteractions($userID,$interaction_types){
@@ -134,7 +137,7 @@ class CartController extends Controller
 
         $selected = $this->cart->selectedItems($user);
         return response([
-            'total' => $this->cart->total($user, $this->cart->subtotal($selected)),
+            'total' => $this->coupons->total($user, $this->cart->subtotal($selected)),
             "quantity" => $selected->sum('quantity'),
         ]);
     }
@@ -163,7 +166,7 @@ class CartController extends Controller
         }
 
         try {
-            $this->cart->applyCoupon($user, (string) $request->code);
+            $this->coupons->apply($user, (string) $request->code);
         } catch (CartException $e) {
             return response([
                 "status" => "unsuccess",
@@ -176,7 +179,7 @@ class CartController extends Controller
         return response([
             "status" => "success",
             "title" => "Applied Coupon",
-            "total" => $this->cart->total($user, $subtotal),
+            "total" => $this->coupons->total($user, $subtotal),
             "subtotal" => $subtotal,
         ]);
     }

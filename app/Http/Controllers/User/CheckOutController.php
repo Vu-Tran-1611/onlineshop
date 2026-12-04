@@ -5,13 +5,16 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Services\CartService;
+use App\Services\CouponService;
 use App\Models\UserAddresses;
 use Illuminate\Support\Facades\Auth;
 
 class CheckOutController extends Controller
 {
-    public function __construct(private readonly CartService $cart)
-    {
+    public function __construct(
+        private readonly CartService $cart,
+        private readonly CouponService $coupons,
+    ) {
     }
 
     public function index()
@@ -20,7 +23,7 @@ class CheckOutController extends Controller
         $user = Auth::user();
         $items = $this->cart->selectedItems($user);
         $subtotal = $this->cart->subtotal($items);
-        $coupon = $this->cart->coupon($user);
+        $coupon = $this->coupons->current($user);
         $address = UserAddresses::where([
             ["user_id", Auth::user()->id],
             ["is_default", true],
@@ -31,8 +34,8 @@ class CheckOutController extends Controller
             'vendors' => $this->cart->vendors($items),
             'totalQuantity' => $items->sum('quantity'),
             'subtotal' => $subtotal,
-            'couponLabel' => $coupon ? $this->cart->couponLabel($coupon) : null,
-            'total' => $this->cart->total($user, $subtotal),
+            'couponLabel' => $coupon ? $this->coupons->label($coupon) : null,
+            'total' => $this->coupons->total($user, $subtotal),
             'title' => $title,
             'address' => $address,
             'addresses' =>  $addresses,
