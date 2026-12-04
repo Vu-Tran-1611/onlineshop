@@ -223,11 +223,11 @@
 
                 {{-- Cart  --}}
                 <div
-                    class="absolute z-[100]  rounded-xl group-hover/minicart:block hidden border-2 border-slate-300 shadow-2xl p-3 right-0 top-[50px] bg-white text-black w-[440px]">
+                    class="absolute z-[100]  rounded-xl group-hover/minicart:block hidden border-2 border-slate-300 shadow-2xl p-4 right-0 top-[50px] bg-white text-black w-[560px] max-w-[95vw]">
 
                     <div class="cart-show {{ $navCartQuantity <= 0 ? 'hidden' : 'block' }}">
                         <h1 class="py-3 text-xl font-semibold text-center text-sky-700">Your Cart</h1>
-                        <ul class="cart-mini max-h-[360px] overflow-y-auto">
+                        <ul class="cart-mini max-h-[520px] overflow-y-auto">
                             @if (Auth::check())
                                 @include('frontend.layout.partials.mini_cart_items', ['items' => $navCartItems])
                             @else
