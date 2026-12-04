@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\SubCategory;
 use App\Services\Ai\ProductSearchService;
+use App\Services\Chat\ChatCartService;
 use App\Services\Chat\ChatMemoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class BotChatController extends Controller
     public function __construct(
         private readonly ChatMemoryService $memory,
         private readonly ProductSearchService $productSearch,
+        private readonly ChatCartService $chatCart,
     ) {
     }
 
@@ -44,34 +46,45 @@ class BotChatController extends Controller
 
         [$conversationId, $conversation] = $this->resolveConversation($request);
         $endpoint = rtrim($baseUrl, '/') . '/chat';
+        $user = Auth::user();
+        // A fresh cart-only token for this message, so the cart agent can act for a logged-in shopper
+        $cartToken = $this->chatCart->createToken($user);
 
         try {
             $response = Http::timeout(100)
                 ->acceptJson()
                 // Query parameter kept for ML service versions without history support
                 ->withQueryParameters(['questions' => $validated['message']])
-                ->post($endpoint, [
+                ->post($endpoint, array_filter([
                     'message' => $validated['message'],
                     'history' => $this->memory->historyForAi($conversation),
-                ]);
+                    'cart_token' => $cartToken?->plainTextToken,
+                ]));
 
             if ($response->successful()) {
                 $answer = trim((string) $response->json('response', ''));
                 $products = $this->loadProducts($response->json('products', []));
                 $badgeCategories = $this->loadBadgeCategories('name', $response->json('narrow_categories', []));
+                $cart = [
+                    'items' => $this->chatCart->items($user, $response->json('cart_item_ids', [])),
+                    'pending' => $this->chatCart->pendingFromAi($user, $response->json('pending_action')),
+                    'login' => (bool) $response->json('login_required', false),
+                ];
 
                 $this->memory->append($conversationId, Auth::id(), $conversation, [
                     $this->message('user', $validated['message']),
-                    $this->message('assistant', $answer, $products, $badgeCategories),
+                    $this->message('assistant', $answer, $products, $badgeCategories, $cart),
                 ]);
                 $this->queueConversationCookie($conversationId);
 
-                return response()->json([
+                return response()->json(array_merge([
                     'answer' => $answer,
                     'answer_html' => $this->renderAnswer($answer),
                     'products_html' => $this->renderProducts($products),
                     'badges_html' => $this->renderBadges($badgeCategories),
-                ]);
+                ], $this->cartReply($cart, isLast: true), [
+                    'cart_quantity' => $user && $response->json('cart_changed') ? $this->chatCart->totalQuantity($user) : null,
+                ]));
             }
 
             $details = $response->json();
@@ -88,6 +101,9 @@ class BotChatController extends Controller
                 'message' => 'Bot service is temporarily unavailable.',
                 'error' => $e->getMessage(),
             ], 502);
+        } finally {
+            // The token is only for this message
+            $this->chatCart->deleteToken($cartToken);
         }
     }
 
@@ -97,18 +113,25 @@ class BotChatController extends Controller
         $id = $request->cookie(ChatMemoryService::COOKIE);
         $conversation = $this->memory->isValidId($id) ? $this->memory->load($id, Auth::id()) : null;
 
-        $messages = array_map(function (array $message) {
+        $stored = $conversation['messages'] ?? [];
+        $lastIndex = array_key_last($stored);
+        $messages = array_map(function (array $message, int $index) use ($lastIndex) {
             $products = $this->loadProducts($message['product_ids'] ?? []);
             $badgeCategories = $this->loadBadgeCategories('id', $message['badge_category_ids'] ?? []);
+            $cart = [
+                'items' => $this->chatCart->items(Auth::user(), $message['cart_item_ids'] ?? []),
+                'pending' => $message['pending_action'] ?? null,
+                'login' => $message['login_required'] ?? false,
+            ];
 
-            return [
+            return array_merge([
                 'role' => $message['role'],
                 'content' => $message['content'],
                 'answer_html' => $message['role'] === 'assistant' ? $this->renderAnswer($message['content']) : null,
                 'products_html' => $this->renderProducts($products),
                 'badges_html' => $this->renderBadges($badgeCategories),
-            ];
-        }, $conversation['messages'] ?? []);
+            ], $this->cartReply($cart, isLast: $index === $lastIndex));
+        }, $stored, array_keys($stored));
 
         return response()->json(['messages' => $messages]);
     }
@@ -155,6 +178,50 @@ class BotChatController extends Controller
         ]);
     }
 
+    // Carry out or cancel the pending cart change of the last answer, without asking the AI
+    public function confirm(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'action_id' => 'required|string|max:64',
+            'decision' => 'required|in:confirm,cancel',
+        ]);
+
+        $user = Auth::user();
+        [$conversationId, $conversation] = $this->resolveConversation($request);
+        $last = $conversation ? end($conversation['messages']) : null;
+        $pending = $last['pending_action'] ?? null;
+
+        // Only the last answer's action can be confirmed, and only by a shopper
+        if (!$user || $user->role !== 'user' || !$pending || $pending['id'] !== $validated['action_id']) {
+            return response()->json(['message' => 'This request has expired. Please ask again.'], 409);
+        }
+
+        if ($validated['decision'] === 'confirm') {
+            $question = 'Yes, go ahead';
+            $result = $this->chatCart->confirm($user, $pending);
+        } else {
+            $question = 'No, cancel';
+            $result = ['answer' => "Okay, I didn't change your cart.", 'items' => collect()];
+        }
+        $cart = ['items' => $result['items'], 'pending' => null, 'login' => false];
+
+        $this->memory->append($conversationId, $user->id, $conversation, [
+            $this->message('user', $question),
+            $this->message('assistant', $result['answer'], null, null, $cart),
+        ]);
+        $this->queueConversationCookie($conversationId);
+
+        return response()->json(array_merge([
+            'question' => $question,
+            'answer' => $result['answer'],
+            'answer_html' => $this->renderAnswer($result['answer']),
+            'products_html' => '',
+            'badges_html' => '',
+        ], $this->cartReply($cart, isLast: true), [
+            'cart_quantity' => $validated['decision'] === 'confirm' ? $this->chatCart->totalQuantity($user) : null,
+        ]));
+    }
+
     // Delete the conversation and forget its cookie
     public function reset(Request $request): JsonResponse
     {
@@ -198,11 +265,17 @@ class BotChatController extends Controller
         );
     }
 
-    // Build a stored message; assistant messages keep the products and badges they showed
-    private function message(string $role, string $content, ?Collection $products = null, ?Collection $badgeCategories = null): array
-    {
+    // Build a stored message; assistant messages keep the products, badges and cart rows they showed
+    private function message(
+        string $role,
+        string $content,
+        ?Collection $products = null,
+        ?Collection $badgeCategories = null,
+        array $cart = []
+    ): array {
         $products ??= collect();
         $badgeCategories ??= collect();
+        $cartItems = $cart['items'] ?? collect();
 
         return [
             'role' => $role,
@@ -223,7 +296,29 @@ class BotChatController extends Controller
                 $category->name,
                 $category->subCategories->pluck('name')->implode(', ')
             ))->implode('; ') ?: null,
+            'cart_item_ids' => $cartItems->pluck('id')->all(),
+            // Shown cart rows, so "remove the second one" can be understood
+            'cart_note' => $cartItems->isEmpty() ? null : $this->chatCart->note($cartItems),
+            // A cart change waiting for the shopper's Confirm or Cancel
+            'pending_action' => $cart['pending'] ?? null,
+            'login_required' => $cart['login'] ?? false,
             'at' => now()->toIso8601String(),
+        ];
+    }
+
+    // Render cart cards, Confirm/Cancel buttons (only on the last answer) and a log in button
+    private function cartReply(array $cart, bool $isLast): array
+    {
+        $pending = $cart['pending'] ?? null;
+
+        return [
+            'cart_html' => $this->chatCart->renderItems(Auth::user(), $cart['items'] ?? collect()),
+            'confirm_html' => $pending && $isLast
+                ? view('frontend.sections.partials.bot_confirm', ['actionId' => $pending['id']])->render()
+                : '',
+            'login_html' => !empty($cart['login']) && !Auth::check()
+                ? view('frontend.sections.partials.bot_login')->render()
+                : '',
         ];
     }
 

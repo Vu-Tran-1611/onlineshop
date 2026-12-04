@@ -89,6 +89,7 @@
         const HISTORY_URL = @json(route('frontend.bot-chat.history'));
         const RESET_URL = @json(route('frontend.bot-chat.reset'));
         const BROWSE_URL = @json(route('frontend.bot-chat.browse'));
+        const CONFIRM_URL = @json(route('frontend.bot-chat.confirm'));
         const LARAVEL_ASSET_BASE_URL = @json(rtrim(asset('/'), '/'));
 
         const $launcher = $('#bot-chat-launcher');
@@ -223,11 +224,32 @@
             $messagesList.scrollTop($messagesList.prop('scrollHeight'));
         }
 
-        // Show an assistant reply with its product cards and badges
+        // Show an assistant reply with its product cards, badges, cart cards and buttons
         function appendBotReply(reply) {
             appendBotHtmlMessage(reply.answer_html);
             appendProductCards(reply.products_html);
             appendBadges(reply.badges_html);
+            appendProductCards(reply.cart_html);
+            appendProductCards(reply.confirm_html);
+            appendProductCards(reply.login_html);
+            if (reply.cart_quantity !== null && reply.cart_quantity !== undefined) {
+                updateCartCount(reply.cart_quantity);
+            }
+        }
+
+        // Update the navbar cart count after the assistant changed the cart
+        function updateCartCount(quantity) {
+            const hasItems = quantity > 0;
+            $('.cart-qty').text(quantity);
+            $('.cart-show').toggleClass('hidden', !hasItems).toggleClass('block', hasItems);
+            $('.cart-hidden').toggleClass('hidden', hasItems).toggleClass('block', !hasItems);
+            $('.empty-cart-message').toggleClass('hidden', hasItems).toggleClass('block', !hasItems);
+            $('.view-cart-button').toggleClass('hidden', !hasItems).toggleClass('block', hasItems);
+        }
+
+        // Disable Confirm/Cancel buttons for good once the shopper moves on
+        function expireConfirmButtons() {
+            $messagesList.find('[data-bot-confirm]').attr('data-stale', '1').prop('disabled', true);
         }
 
         // Show a spinner while the saved conversation loads
@@ -308,6 +330,7 @@
         function setRequestState(isLoading) {
             state.busy = isLoading;
             $messagesList.find('[data-bot-badge]').prop('disabled', isLoading);
+            $messagesList.find('[data-bot-confirm]:not([data-stale])').prop('disabled', isLoading);
             $input.prop('disabled', isLoading);
             $sendButton.prop('disabled', isLoading);
             $sendButton.toggleClass('opacity-60 cursor-not-allowed', isLoading);
@@ -456,6 +479,7 @@
             }
 
             const $badge = $(this);
+            expireConfirmButtons();
             appendMessage('Show me ' + $badge.text().trim(), 'customer');
             setRequestState(true);
             appendTypingIndicator();
@@ -472,6 +496,38 @@
                 },
                 error: function () {
                     appendMessage('Sorry, I could not load these products. Please try again.', 'bot');
+                },
+                complete: function () {
+                    removeTypingIndicator();
+                    setRequestState(false);
+                    $messagesList.scrollTop($messagesList.prop('scrollHeight'));
+                },
+            });
+        });
+
+        // Confirm or cancel a cart change directly, without asking the AI
+        $messagesList.on('click', '[data-bot-confirm]', function () {
+            if (state.busy) {
+                return;
+            }
+
+            const $button = $(this);
+            const decision = $button.data('bot-confirm');
+            const actionId = $button.data('action-id');
+            expireConfirmButtons();
+            appendMessage(decision === 'confirm' ? 'Yes, go ahead' : 'No, cancel', 'customer');
+            setRequestState(true);
+            appendTypingIndicator();
+
+            $.ajax({
+                url: CONFIRM_URL,
+                method: 'POST',
+                data: { action_id: actionId, decision: decision },
+                success: function (response) {
+                    appendBotReply(response);
+                },
+                error: function (jqXHR) {
+                    appendMessage(jqXHR?.responseJSON?.message || 'Sorry, I could not update your cart. Please try again.', 'bot');
                 },
                 complete: function () {
                     removeTypingIndicator();
@@ -505,6 +561,7 @@
                 return;
             }
 
+            expireConfirmButtons();
             appendMessage(message, 'customer');
 
             $input.val('');

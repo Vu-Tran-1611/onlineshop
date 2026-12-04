@@ -65,6 +65,7 @@ Route::post('/bot-chat', [BotChatController::class, 'chat'])->name('frontend.bot
 Route::get('/bot-chat/history', [BotChatController::class, 'history'])->name('frontend.bot-chat.history');
 Route::post('/bot-chat/reset', [BotChatController::class, 'reset'])->name('frontend.bot-chat.reset');
 Route::post('/bot-chat/browse', [BotChatController::class, 'browse'])->middleware('throttle:30,1')->name('frontend.bot-chat.browse');
+Route::post('/bot-chat/confirm', [BotChatController::class, 'confirm'])->middleware('throttle:30,1')->name('frontend.bot-chat.confirm');
 
 // PDF Download Routes
 require __DIR__ . '/pdf-download.php';

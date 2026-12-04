@@ -76,12 +76,13 @@ class ChatMemoryService
         }
     }
 
-    // Return the last messages as role/content pairs for the AI, with shown products and badges
+    // Return the last messages as role/content pairs for the AI, with shown products, badges and cart rows
     public function historyForAi(?array $conversation): array
     {
         $messages = array_slice($conversation['messages'] ?? [], -self::HISTORY_FOR_AI);
+        $lastIndex = array_key_last($messages);
 
-        return array_map(function (array $message) {
+        return array_map(function (array $message, int $index) use ($lastIndex) {
             $content = $message['content'];
             if (!empty($message['products_note'])) {
                 $content .= "\n[Shown products: {$message['products_note']}]";
@@ -89,9 +90,16 @@ class ChatMemoryService
             if (!empty($message['badges_note'])) {
                 $content .= "\n[Offered subcategories: {$message['badges_note']}]";
             }
+            if (!empty($message['cart_note'])) {
+                $content .= "\n[Shown cart items: {$message['cart_note']}]";
+            }
+            // A pending cart change is only valid for the very next message
+            if (!empty($message['pending_action']) && $index === $lastIndex) {
+                $content .= "\n[Waiting for confirmation: {$message['pending_action']['summary']}]";
+            }
 
             return ['role' => $message['role'], 'content' => $content];
-        }, $messages);
+        }, $messages, array_keys($messages));
     }
 
     // Delete a conversation

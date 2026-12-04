@@ -1,0 +1,46 @@
+{{-- Cart item cards for the shopping assistant: variants, quantity and line total --}}
+@php
+    // Format a price with thousands separators
+    $money = fn ($value) => '$' . number_format((float) $value, fmod((float) $value, 1) ? 2 : 0);
+@endphp
+
+<div class="flex flex-col gap-3" aria-label="Cart items">
+    <ul class="flex flex-col gap-3">
+        @foreach ($items as $item)
+            @php($url = route('product', ['product' => $item->product->slug]))
+            <li class="flex gap-4 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
+                    class="flex h-24 w-24 flex-none items-center justify-center overflow-hidden rounded-lg bg-slate-50">
+                    <img src="{{ asset($item->imagePath()) }}" alt="{{ $item->product->name }}" loading="lazy"
+                        class="h-full w-full object-contain">
+                </a>
+                <div class="flex min-w-0 flex-1 flex-col">
+                    <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
+                        class="line-clamp-2 font-semibold leading-snug text-slate-800 hover:text-sky-700">
+                        {{ $item->product->name }}
+                    </a>
+                    @if ($item->variants())
+                        <p class="mt-0.5 text-sm capitalize text-slate-500">
+                            {{ collect($item->variants())->map(fn ($value, $name) => "{$name}: {$value}")->implode(' · ') }}
+                        </p>
+                    @endif
+                    <p class="mt-auto pt-2 text-sm text-slate-600">
+                        {{ $item->quantity }} × {{ $money($item->unitPrice()) }}
+                        = <span class="text-base font-bold text-orange-700">{{ $money($item->lineTotal()) }}</span>
+                    </p>
+                </div>
+            </li>
+        @endforeach
+    </ul>
+
+    @if ($summary)
+        <div class="flex items-center justify-between rounded-xl bg-slate-100 px-4 py-3 text-sm">
+            <span class="text-slate-700">
+                {{ $summary['quantity'] }} {{ $summary['quantity'] === 1 ? 'item' : 'items' }} ·
+                Subtotal <span class="font-bold text-slate-900">{{ $money($summary['subtotal']) }}</span>
+            </span>
+            <a href="{{ route('user.cart') }}"
+                class="rounded-lg bg-sky-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-sky-700">Go to cart</a>
+        </div>
+    @endif
+</div>
