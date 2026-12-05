@@ -153,7 +153,7 @@
                     class="search-input text-black border border-gray-300 focus:ring-2  focus:ring-sky-500 focus:outline-none w-full rounded-lg py-2 px-4"
                     type="search" name="keyword" id="search" placeholder="Search for any products ....." />
                 <button
-                    class="absolute right-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg px-4 py-2 flex items-center">
+                    class="absolute right-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg px-4 py-2 flex items-center">
                     <i class="fa-solid fa-magnifying-glass"></i>
                 </button>
             </form>
@@ -223,7 +223,7 @@
 
                 {{-- Cart  --}}
                 <div
-                    class="absolute z-[100]  rounded-xl group-hover/minicart:block hidden border-2 border-slate-300 shadow-2xl p-4 right-0 top-[50px] bg-white text-black w-[560px] max-w-[95vw]">
+                    class="absolute z-[100]  rounded-xl group-hover/minicart:block hidden shadow-2xl p-4 right-0 top-[50px] bg-white text-black w-[560px] max-w-[95vw]">
 
                     <div class="cart-show {{ $navCartQuantity <= 0 ? 'hidden' : 'block' }}">
                         <h1 class="py-3 text-xl font-semibold text-center text-sky-700">Your Cart</h1>
@@ -240,7 +240,7 @@
                     </div>
 
                     <div style="background-image: url('{{ asset('uploads/no_product.png') }}')"
-                        class=" text-sky-800 min-h-[260px] mt-4 bg-center bg-contain bg-no-repeat cart-hidden  font-thin {{ $navCartQuantity <= 0 ? 'block' : 'hidden' }}">
+                        class=" text-sky-800 min-h-[170px] mt-4 bg-center bg-contain bg-no-repeat cart-hidden  font-thin {{ $navCartQuantity <= 0 ? 'block' : 'hidden' }}">
                     </div>
                     <p
                         class="text-2xl text-center text-slate-500 py-6 empty-cart-message {{ $navCartQuantity > 0 ? 'hidden' : 'block' }}">
@@ -249,7 +249,7 @@
                     <div
                         class="view-cart-button mt-5 border-slate-200 text-right {{ $navCartQuantity <= 0 ? 'hidden' : 'block' }}">
                         <a href="{{ route('user.cart') }}"
-                            class="bg-sky-600 rounded-sm hover:bg-sky-700  text-white py-2 px-4">View Cart</a>
+                            class="bg-sky-700 rounded-sm hover:bg-sky-800  text-white py-2 px-4">View Cart</a>
                     </div>
                 </div>
             </div>

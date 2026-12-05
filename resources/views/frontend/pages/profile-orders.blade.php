@@ -40,7 +40,7 @@
                         </td>
                         <td class="py-3 px-4">
                             <a href="{{ route('user.profile.orders.show', $order->id) }}"
-                                class="inline-block bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium py-1.5 px-4 rounded-full shadow-sm transition-all duration-200">
+                                class="inline-block bg-sky-700 hover:bg-sky-800 text-white text-sm font-medium py-1.5 px-4 rounded-full shadow-sm transition-all duration-200">
                                 View Details
                             </a>
                         </td>

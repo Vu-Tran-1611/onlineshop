@@ -14,7 +14,7 @@
             <p class="text-gray-600 mb-6">If you believe this is a mistake, please try again or contact our support team.
             </p>
             <a href="{{ route('user.cart') }}"
-                class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg transition">
+                class="inline-block bg-blue-700 hover:bg-blue-800 text-white font-semibold px-6 py-3 rounded-lg transition">
                 Return to Cart
             </a>
         </div>

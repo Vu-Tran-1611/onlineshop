@@ -15,7 +15,7 @@ use App\Models\SubCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use App\Services\RecommendationApiService;
+use App\Services\RecommendationSectionService;
 use Illuminate\Support\Facades\Log;
 use App\Jobs\StoreProductInteractionJob;
 use App\Models\UserProductInteraction;
@@ -29,21 +29,6 @@ class HomeController extends Controller
     // Lower cutoff than the chatbot: people type full phrases with filler words here
     private const SEARCH_SCORE_THRESHOLD = 0.15;
 
-    public function getInteractions($userID,$interaction_types){
-        return UserProductInteraction::where("user_id", $userID)
-        ->orderBy("created_at", "desc")
-        ->whereIn("interaction_type",$interaction_types)
-        ->get()
-        ->map(function ($interaction) {
-            return [
-                "product_id" => $interaction->product_id,
-                "category_id" => $interaction->product ? $interaction->product->sub_category_id : null,
-                "interaction_type" => $interaction->interaction_type
-            ];
-        })
-        ->toArray();
-
-    }
     public function home()
     {
         $sliders = Cache::remember('sliders', 60 * 60, function () {
@@ -95,79 +80,9 @@ class HomeController extends Controller
 
         $flashSellProducts = FlashSellItem::with("product")->orderBy("created_at","desc")->get();
         $flashSellEndDate = FlashSell::first();
-        // Call Recommend API to get recommend product based on user interaction if user is logged in
-        // $bert4RecRecommendedProducts = collect();
-        // $comirecRecommendedProducts = collect();
-        $twoTowerRecommendedProducts = collect();
-        if (Auth::check()) {
-            try {
-                // $interactionsForComirec = self::getInteractions(Auth::id(),["click","wishlist_add"]);
-                // $interactionsForBert4Rec = self::getInteractions(Auth::id(),["cart_add","cart_remove"]);
-                $interactionsForTwoTower = self::getInteractions(Auth::id(),["click","wishlist_add","cart_add","R5","R4","R3"]);
-                $numberOfUniqueInteractedProducts = count(array_unique(array_column($interactionsForTwoTower, 'product_id')));
-                if(empty($interactionsForTwoTower) || $numberOfUniqueInteractedProducts < 1){
-                    // $bert4RecRecommendedProducts = collect();
-                    // $comirecRecommendedProducts = collect();
-                    $twoTowerRecommendedProducts = collect();
-                }else{
-                    $recommendationService = new RecommendationApiService();
-                    //------------- Matrix Factorization -------------
-                    // $matrixFactorizationResponse = $recommendationService->getUserRecentRecommendations(Auth::id(),$interactions,"matrix_factorization", 10);
-                    // $matrixFactorizationRecommendedProductIDs = $matrixFactorizationResponse["recommendations"];
-                    // $matrixFactorizationRecommendedProducts = Product::whereIn("id", $matrixFactorizationRecommendedProductIDs)
-                    // ->where("status", 1)
-                    // ->where("is_approved", 1)
-                    // ->get()
-                    // ->sortBy(function ($product) use ($matrixFactorizationRecommendedProductIDs) {
-                    //     return array_search($product->id, $matrixFactorizationRecommendedProductIDs);
-                    // });
-
-                    //-------------  Matrix Factorization -------------
-
-                    //------------- LightGCN -------------
-                    // $lightGCNResponse = $recommendationService->getUserRecentRecommendations(Auth::id(),$interactions,"light_gcn", 10);
-                    // $lightGCNRecommendedProductIDs = $lightGCNResponse["recommendations"];
-                    // $lightGCNRecommendedProducts = Product::whereIn("id", $lightGCNRecommendedProductIDs)
-                    // ->where("status", 1)
-                    // ->where("is_approved", 1)
-                    // ->get()
-                    // ->sortBy(function ($product) use ($lightGCNRecommendedProductIDs) {
-                    //     return array_search($product->id, $lightGCNRecommendedProductIDs);
-                    // });
-                    //------------- LightGCN -------------
-
-                    //------------- SASRec ----------------
-                    // $sasRecResponse = $recommendationService->getUserRecentRecommendations(Auth::id(),$interactions,"sasrec", 10);
-                    // $sasRecRecommendedProductIDs = $sasRecResponse["recommendations"];
-                    // $sasRecRecommendedProducts = Product::whereIn("id", $sasRecRecommendedProductIDs)
-                    // ->where("status", 1)
-                    // ->where("is_approved", 1)
-                    // ->get()
-                    // ->sortBy(function ($product) use ($sasRecRecommendedProductIDs) {
-                    //     return array_search($product->id, $sasRecRecommendedProductIDs);
-                    // });
-                    //------------- SASRec ----------------
-
-                    //------------- Two Tower ----------------
-                    $twoTowerResponse = $recommendationService->getUserRecentRecommendations(Auth::id(),$interactionsForTwoTower,"twotower", 10);
-                    $twoTowerRecommendedProductIDs = $twoTowerResponse["recommendations"];
-                    $twoTowerRecommendedProducts = Product::whereIn("id", $twoTowerRecommendedProductIDs)
-                    ->where("status", 1)
-                    ->where("is_approved", 1)
-                    ->get()
-                    ->sortBy(function ($product) use ($twoTowerRecommendedProductIDs) {
-                        return array_search($product->id, $twoTowerRecommendedProductIDs);
-                    });
-                    //------------- Two Tower ----------------
-                }
-            } catch (\Exception $e) {
-                Log::error("Error fetching user recommendations: " . $e->getMessage());
-                // $matrixFactorizationRecommendedProducts = collect();
-                // $bert4RecRecommendedProducts = collect();
-                // $comirecRecommendedProducts = collect();
-                $twoTowerRecommendedProducts = collect();
-            }
-        }
+        // Personalized recommendations load after the page renders (RecommendationController::home)
+        $loadTwoTower = app(RecommendationSectionService::class)
+            ->hasInteractions(Auth::id(), RecommendationSectionService::TWO_TOWER);
 
         return view(
             "frontend.pages.home",
@@ -183,8 +98,7 @@ class HomeController extends Controller
                 "featuredProducts",
                 "bestProducts",
                 "flashSellEndDate",
-                // "bert4RecRecommendedProducts",
-                "twoTowerRecommendedProducts"
+                "loadTwoTower"
             )
         );
     }
@@ -229,47 +143,10 @@ class HomeController extends Controller
                 ->where("is_approved", 1)->get()->take(30);
             */
 
-            //Call recommendation API to get recommended products based on the current product
-            try{
+            // Similar products and ComiRec load after the page renders (RecommendationController)
+            $loadComirec = app(RecommendationSectionService::class)
+                ->hasInteractions(Auth::id(), RecommendationSectionService::COMIREC);
 
-                // Similar products (content-based model in the ML service)
-                $similarProducts = collect();
-                $similarProductIDs = (new RecommendationApiService())->getRecommendations($product->id, "similar_products", 10)["recommendations"];
-                $similarProducts = Product::whereIn("id", $similarProductIDs)
-                    ->where("status", 1)
-                    ->where("is_approved", 1)
-                    ->get()
-                    ->sortBy(function ($product) use ($similarProductIDs) {
-                        return array_search($product->id, $similarProductIDs);
-                    });
-                $comirecRecommendedProducts = collect();
-                $interactionsForComirec = Auth::check()
-                    ? $this->getInteractions(Auth::id(), [UserProductInteraction::R5, UserProductInteraction::WISHLIST_ADD])
-                    : [];
-
-                $numberOfUniqueInteractedProducts = count(array_unique(array_column($interactionsForComirec, 'product_id')));
-                if (!empty($interactionsForComirec) && $numberOfUniqueInteractedProducts >= 1) {
-                    //------------- Comirec ----------------
-                    $comirecResponse = (new RecommendationApiService())->getUserRecentRecommendations(
-                        Auth::id(),
-                        $interactionsForComirec,
-                        "comirec",
-                        20
-                    );
-                    $comirecRecommendedProductIDs = $comirecResponse["recommendations"];
-                    $comirecRecommendedProducts = Product::whereIn("id", $comirecRecommendedProductIDs)
-                        ->where("status", 1)
-                        ->where("is_approved", 1)
-                        ->get()
-                        ->sortBy(function ($product) use ($comirecRecommendedProductIDs) {
-                            return array_search($product->id, $comirecRecommendedProductIDs);
-                        });
-                    //------------- Comirec ----------------
-                }
-            } catch(\Exception $e){
-                $similarProducts = collect();
-                $comirecRecommendedProducts = collect();
-            }
             $reviewsQuery = $product->userReviews()->with("user");
             $numberOfReviews = $reviewsQuery->count();
             $userReview = null;
@@ -300,12 +177,7 @@ class HomeController extends Controller
                 "topPicksFromShop" => $topPicksFromShop,
                 // "productsBelongsToSameCategory" => $productsBelongsToSameCategory,
 
-                // Recommendations ------------------------------
-                // Similar products (ML service: similar_products)
-                "similarProducts" => $similarProducts,
-                //  ComiRec Recommendations
-                "comirecRecommendedProducts" => $comirecRecommendedProducts,
-                // Recommendations ------------------------------
+                "loadComirec" => $loadComirec,
 
                 "userReview" => $userReview,
                 "otherReviews" => $otherReviews,

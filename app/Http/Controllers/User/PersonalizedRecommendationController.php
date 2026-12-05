@@ -4,6 +4,7 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\UserProductInteraction;
@@ -37,14 +38,14 @@ class PersonalizedRecommendationController extends Controller
         $categories = Cache::remember('categories', 60 * 60, function () {
             return Category::where("status", 1)->with('subCategories')->get()->take(20);
         });
-        $comirecRecommendedProducts = collect();
+        $comirecRecommendedProducts = $this->emptyPage();
         $title = "Continue Exploring Your Style";
         try {
             $interactions = $this->getInteractions(Auth::id(), ["click", "wishlist_add"]);
 
             $numberOfUniqueInteractedProducts = count(array_unique(array_column($interactions, 'product_id')));
             if(empty($interactions) || $numberOfUniqueInteractedProducts < 1){
-                $comirecRecommendedProducts = collect();
+                $comirecRecommendedProducts = $this->emptyPage();
             }else{
 
                 $recommendationService = new RecommendationApiService();
@@ -66,7 +67,7 @@ class PersonalizedRecommendationController extends Controller
             }
         } catch (\Exception $e) {
             Log::error("Error fetching user recommendations: " . $e->getMessage());
-            $comirecRecommendedProducts = collect();
+            $comirecRecommendedProducts = $this->emptyPage();
         }
         return view("frontend.pages.more-products", [
             "filteredProducts" => $comirecRecommendedProducts,
@@ -83,13 +84,13 @@ class PersonalizedRecommendationController extends Controller
         $categories = Cache::remember('categories', 60 * 60, function () {
             return Category::where("status", 1)->with('subCategories')->get()->take(20);
         });
-        $twoTowerRecommendedProducts = collect();
+        $twoTowerRecommendedProducts = $this->emptyPage();
         $title = "Personalized Recommendations";
         try {
             $interactions = $this->getInteractions(Auth::id(), ["click", "wishlist_add", "cart_add", "R5", "R4", "R3"]);
             $numberOfUniqueInteractedProducts = count(array_unique(array_column($interactions, 'product_id')));
             if(empty($interactions) || $numberOfUniqueInteractedProducts < 1){
-                $twoTowerRecommendedProducts = collect();
+                $twoTowerRecommendedProducts = $this->emptyPage();
             }else{
 
                 $recommendationService = new RecommendationApiService();
@@ -109,7 +110,7 @@ class PersonalizedRecommendationController extends Controller
             }
         } catch (\Exception $e) {
             Log::error("Error fetching user recommendations: " . $e->getMessage());
-            $twoTowerRecommendedProducts = collect();
+            $twoTowerRecommendedProducts = $this->emptyPage();
         }
         return view("frontend.pages.more-products", [
             "filteredProducts" => $twoTowerRecommendedProducts,
@@ -126,7 +127,7 @@ class PersonalizedRecommendationController extends Controller
         $categories = Cache::remember('categories', 60 * 60, function () {
             return Category::where("status", 1)->with('subCategories')->get()->take(20);
         });
-        $bert4RecRecommendedProducts = collect();
+        $bert4RecRecommendedProducts = $this->emptyPage();
         $title = "Recommended Based On Your Cart";
         try {
             $interactions = $this->getInteractions(Auth::id(), ["cart_add", "cart_remove"]);
@@ -134,7 +135,7 @@ class PersonalizedRecommendationController extends Controller
 
             $numberOfUniqueInteractedProducts = count(array_unique(array_column($interactions, 'product_id')));
             if(empty($interactions) || $numberOfUniqueInteractedProducts < 1){
-                $bert4RecRecommendedProducts = collect();
+                $bert4RecRecommendedProducts = $this->emptyPage();
             }else{
 
                 $recommendationService = new RecommendationApiService();
@@ -154,7 +155,7 @@ class PersonalizedRecommendationController extends Controller
             }
         } catch (\Exception $e) {
             Log::error("Error fetching user recommendations: " . $e->getMessage());
-            $bert4RecRecommendedProducts = collect();
+            $bert4RecRecommendedProducts = $this->emptyPage();
         }
         return view("frontend.pages.more-products", [
             "filteredProducts" => $bert4RecRecommendedProducts,
@@ -162,5 +163,11 @@ class PersonalizedRecommendationController extends Controller
             "title" => $title,
             "categories" => $categories,
         ]);
+    }
+
+    // Empty page of results, so the "See more" page still renders when recommendations fail
+    private function emptyPage(): LengthAwarePaginator
+    {
+        return new LengthAwarePaginator([], 0, 20, 1, ['path' => request()->url()]);
     }
 }

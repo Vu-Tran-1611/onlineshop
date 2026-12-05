@@ -9,7 +9,7 @@
             <h2 class="text-3xl font-extrabold text-white flex items-center gap-2">
                 <i class="fa-solid fa-location-dot"></i> My Addresses
             </h2>
-            <button class="show-add-address bg-gradient-to-r from-sky-900 to-blue-500 hover:from-sky-700 hover:to-blue-900 text-white rounded-xl py-2 px-6 shadow-lg font-semibold transition-all duration-200">
+            <button class="show-add-address bg-gradient-to-r from-sky-900 to-blue-700 hover:from-sky-800 hover:to-blue-900 text-white rounded-xl py-2 px-6 shadow-lg font-semibold transition-all duration-200">
                 <i class="fa-solid fa-plus mr-2"></i> Add New Address
             </button>
         </div>
@@ -54,7 +54,7 @@
                                 <i class="fa-solid fa-trash"></i> Delete
                             </button>
                             @if (!$addr->is_default)
-                                <button data-id="{{ $addr->id }}" class="set-default flex items-center gap-1 py-1 px-3 rounded-lg text-sm font-medium bg-gradient-to-r from-sky-900 to-blue-500 text-white hover:from-sky-700 hover:to-blue-900">
+                                <button data-id="{{ $addr->id }}" class="set-default flex items-center gap-1 py-1 px-3 rounded-lg text-sm font-medium bg-gradient-to-r from-sky-900 to-blue-700 text-white hover:from-sky-800 hover:to-blue-900">
                                     <i class="fa-solid fa-star"></i> Set Default
                                 </button>
                             @endif
@@ -128,7 +128,7 @@
                     {{-- Action Buttons --}}
                     <div class="flex justify-end gap-4 pt-2">
                         <button type="button" class="close-edit-modal py-2 px-6 bg-gray-200 hover:bg-gray-300 rounded-lg font-semibold transition-colors">Cancel</button>
-                        <button type="submit" class="py-2 px-6 bg-gradient-to-r from-sky-900 to-blue-500 text-white hover:from-sky-700 hover:to-blue-900 rounded-lg font-semibold shadow transition-all">
+                        <button type="submit" class="py-2 px-6 bg-gradient-to-r from-sky-900 to-blue-700 text-white hover:from-sky-800 hover:to-blue-900 rounded-lg font-semibold shadow transition-all">
                             <i class="fa-solid fa-check mr-1"></i> Update
                         </button>
                     </div>
@@ -184,7 +184,7 @@
                 {{-- Action Buttons --}}
                 <div class="flex justify-end gap-4 pt-2">
                     <button type="button" class="close-add-modal py-2 px-6 bg-gray-200 hover:bg-gray-300 rounded-lg font-semibold transition-colors">Cancel</button>
-                    <button type="submit" class="py-2 px-6 bg-gradient-to-r from-sky-900 to-blue-500 text-white hover:from-sky-700 hover:to-blue-900 rounded-lg font-semibold shadow transition-all">
+                    <button type="submit" class="py-2 px-6 bg-gradient-to-r from-sky-900 to-blue-700 text-white hover:from-sky-800 hover:to-blue-900 rounded-lg font-semibold shadow transition-all">
                         <i class="fa-solid fa-check mr-1"></i> Submit
                     </button>
                 </div>

@@ -21,7 +21,7 @@
             </ul>
             <div class="flex justify-center">
                 <a href="{{ route('user.more-products-by-two-tower') }}"
-                    class="bg-sky-600 text-white px-6 py-2 rounded-md font-semibold hover:bg-sky-800 transition">
+                    class="bg-sky-700 text-white px-6 py-2 rounded-md font-semibold hover:bg-sky-800 transition">
                     See More
                 </a>
             </div>
@@ -33,14 +33,3 @@
     <div class="blob-gradient">
     </div>
 </div>
-
-
-@push('scripts')
-    <script>
-        // Product button click
-        $(".product").on("click", function() {
-            const url = $(this).data("url");
-            window.location.replace(url);
-        });
-    </script>
-@endpush

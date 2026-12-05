@@ -63,7 +63,7 @@
                         <button type="button"
                             class="close-address-panel px-6 py-2 border border-sky-600 text-sky-600 rounded-lg hover:bg-sky-50 transition">Cancel</button>
                         <button type="submit"
-                            class="confirm px-6 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700 transition">Confirm</button>
+                            class="confirm px-6 py-2 bg-sky-700 text-white rounded-lg hover:bg-sky-800 transition">Confirm</button>
                     </div>
                 </form>
             </div>
@@ -126,7 +126,7 @@
                 <p class="text-xl text-gray-500"><i class="fa-solid fa-circle-xmark text-red-400 text-2xl"></i> Your Cart is
                     Empty <i class="fa-regular fa-face-sad-tear text-blue-400 text-2xl"></i></p>
                 <a href="/"
-                    class="mt-6 px-6 py-3 bg-sky-600 text-white rounded-lg shadow hover:bg-sky-700 transition">Go
+                    class="mt-6 px-6 py-3 bg-sky-700 text-white rounded-lg shadow hover:bg-sky-800 transition">Go
                     Shopping</a>
             </div>
         @endif
@@ -182,7 +182,7 @@
                     <input type="hidden" name="order_address" value="{{ $address->id }}" />
                     <input type="hidden" name="payment_status" value="0" />
                     <button
-                        class="bg-gradient-to-r from-sky-600 to-blue-600 hover:to-blue-700 text-white px-6 py-3 rounded-full shadow-md transition-all">
+                        class="bg-gradient-to-r from-sky-700 to-blue-700 hover:to-blue-800 text-white px-6 py-3 rounded-full shadow-md transition-all">
                         Place Order
                     </button>
                 </form>

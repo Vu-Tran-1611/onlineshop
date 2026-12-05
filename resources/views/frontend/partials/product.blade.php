@@ -35,7 +35,7 @@
             </div>
         </div>
         <a href="{{ route('product.details', $product->slug) }}"
-            class="mt-4 block w-full text-center py-2 rounded-lg bg-gradient-to-r from-sky-700 to-blue-500 text-white font-semibold hover:from-sky-800 hover:to-blue-700 transition">
+            class="mt-4 block w-full text-center py-2 rounded-lg bg-gradient-to-r from-sky-700 to-blue-700 text-white font-semibold hover:from-sky-800 hover:to-blue-800 transition">
             View Details
         </a>
     </div>

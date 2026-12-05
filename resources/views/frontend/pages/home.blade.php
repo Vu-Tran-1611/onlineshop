@@ -15,7 +15,15 @@
     {{-- @include('frontend.sections.sasrec-recommended-for-you') --}}
 
     {{-- Two Tower Recommended Products --}}
-    @include('frontend.sections.two-tower-recommended-for-you')
+    {{-- Shoppers with interactions get their recommendations after the page renders; others see the log-in hint --}}
+    @if ($loadTwoTower)
+        @include('frontend.partials.recommendation-placeholder', [
+            'url' => route('recommendations.home'),
+            'title' => 'Personalized Recommendations For You',
+        ])
+    @else
+        @include('frontend.sections.two-tower-recommended-for-you', ['twoTowerRecommendedProducts' => collect()])
+    @endif
 
 
 

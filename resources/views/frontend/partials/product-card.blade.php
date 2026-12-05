@@ -54,7 +54,7 @@
                <span class="text-xs text-slate-400 ml-1">({{ $numberOfReviews }})</span>
            </div>
            <button data-url="{{ route('product', ['product' => $p->slug]) }}"
-               class="product mt-3 w-full bg-sky-600 hover:bg-sky-700 text-white rounded-lg py-1.5 font-medium transition-all opacity-0 group-hover:opacity-100 group-hover:translate-y-0 translate-y-2 duration-200">
+               class="product mt-3 w-full bg-sky-700 hover:bg-sky-800 text-white rounded-lg py-1.5 font-medium transition-all opacity-0 group-hover:opacity-100 group-hover:translate-y-0 translate-y-2 duration-200">
                View Details
            </button>
        </div>

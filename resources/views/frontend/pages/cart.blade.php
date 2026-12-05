@@ -118,7 +118,7 @@
                             class="coupon w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-sky-500 focus:outline-none transition"
                             placeholder="Enter Shop Voucher" />
                         <button
-                            class="apply absolute right-2 top-2 bottom-2 px-5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg font-semibold shadow hover:scale-105 transition">Apply</button>
+                            class="apply absolute right-2 top-2 bottom-2 px-5 bg-sky-700 hover:bg-sky-800 text-white rounded-lg font-semibold shadow hover:scale-105 transition">Apply</button>
                     </div>
                     <div class="flex flex-col items-end gap-1">
                         <code class="message text-sky-700 text-sm"></code>
@@ -126,7 +126,7 @@
                                 class="total-price text-2xl text-sky-600 font-bold">$0</span></p>
                     </div>
                     <button href="{{ route('user.check-out') }}"
-                        class="check-out bg-sky-600 hover:bg-sky-700 text-white px-10 py-3 rounded-xl shadow-lg font-bold text-lg transition hover:scale-105">
+                        class="check-out bg-sky-700 hover:bg-sky-800 text-white px-10 py-3 rounded-xl shadow-lg font-bold text-lg transition hover:scale-105">
                         <i class="fa-solid fa-credit-card mr-2"></i>Check out
                     </button>
                 </div>
@@ -134,7 +134,15 @@
 
             <div class="mt-20">
                  {{-- BERT4Rec Recommended Products --}}
-                @include('frontend.sections.bert4rec-recommended-for-you')
+                {{-- Cart recommendations load after the page renders; without cart history the hint shows right away --}}
+                @if ($loadBert4Rec)
+                    @include('frontend.partials.recommendation-placeholder', [
+                        'url' => route('recommendations.cart'),
+                        'title' => 'Recommended based on your cart items',
+                    ])
+                @else
+                    @include('frontend.sections.bert4rec-recommended-for-you', ['bert4RecRecommendedProducts' => collect()])
+                @endif
             </div>
 
         @else
@@ -143,7 +151,7 @@
                     <i class="fa-solid fa-circle-xmark"></i> &ensp;Your Cart Is Empty &ensp;<i
                         class="fa-regular fa-face-sad-tear"></i>
                 </p>
-                <a class="bg-sky-600 hover:bg-sky-700 hover:-translate-y-1 text-white py-3 px-4 my-5 text-xl rounded-lg "
+                <a class="bg-sky-700 hover:bg-sky-800 hover:-translate-y-1 text-white py-3 px-4 my-5 text-xl rounded-lg "
                     href="/">Go
                     Shopping</a>
             </div>

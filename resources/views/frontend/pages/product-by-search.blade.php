@@ -117,7 +117,7 @@
                 </div>
 
                 <button type="submit"
-                    class="w-full bg-sky-600 hover:bg-sky-700 text-white rounded-lg py-2 font-medium transition">
+                    class="w-full bg-sky-700 hover:bg-sky-800 text-white rounded-lg py-2 font-medium transition">
                     Apply Filters
                 </button>
             </form>

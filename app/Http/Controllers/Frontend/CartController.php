@@ -9,7 +9,7 @@ use App\Exceptions\CartException;
 use App\Services\CartService;
 use App\Services\CouponService;
 use App\Models\UserProductInteraction;
-use App\Services\RecommendationApiService;
+use App\Services\RecommendationSectionService;
 use App\Models\Product;
 
 class CartController extends Controller
@@ -20,21 +20,6 @@ class CartController extends Controller
     ) {
     }
 
-    public function getInteractions($userID,$interaction_types){
-        return UserProductInteraction::where("user_id", $userID)
-        ->orderBy("created_at", "desc")
-        ->whereIn("interaction_type",$interaction_types)
-        ->get()
-        ->map(function ($interaction) {
-            return [
-                "product_id" => $interaction->product_id,
-                "category_id" => $interaction->product ? $interaction->product->sub_category_id : null,
-                "interaction_type" => $interaction->interaction_type
-            ];
-        })
-        ->toArray();
-
-    }
     // return cart view
     public function index()
     {
@@ -45,33 +30,16 @@ class CartController extends Controller
         $items = $this->cart->items($user);
         $vendors = $this->cart->vendors($items);
 
-        $bert4RecRecommendedProducts = collect();
-        try{
-            $recommendationService = new RecommendationApiService();
-            $interactionsForBert4Rec = $this->getInteractions($userID, [UserProductInteraction::CART_ADD]);
-            //------------- Bert4rec ----------------
-            $bert4recResponse = $recommendationService->getUserRecentRecommendations(Auth::id(),$interactionsForBert4Rec,"bert4rec", 20);
-            $bert4recRecommendedProductIDs = $bert4recResponse["recommendations"];
-            $bert4RecRecommendedProducts = Product::whereIn("id", $bert4recRecommendedProductIDs)
-            ->where("status", 1)
-            ->where("is_approved", 1)
-            ->get()
-            ->sortBy(function ($product) use ($bert4recRecommendedProductIDs) {
-                return array_search($product->id, $bert4recRecommendedProductIDs);
-            });
-            //------------- Bert4rec ----------------
-        }
-        catch(\Exception $e){
-            $bert4RecRecommendedProducts = collect();
-        }
-
+        // Cart recommendations load after the page renders (RecommendationController::cart)
+        $loadBert4Rec = app(RecommendationSectionService::class)
+            ->hasInteractions($userID, RecommendationSectionService::BERT4REC);
 
         return view("frontend.pages.cart", [
             'items' => $items,
             'vendors' => $vendors,
             'totalQuantity' => $items->sum('quantity'),
             'title' =>  $title,
-            'bert4RecRecommendedProducts' => $bert4RecRecommendedProducts,
+            'loadBert4Rec' => $loadBert4Rec,
         ]);
     }
 

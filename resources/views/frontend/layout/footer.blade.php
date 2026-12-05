@@ -76,7 +76,7 @@
                         class="rounded px-3 py-2 bg-slate-800 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                         required>
                     <button type="submit"
-                        class="bg-blue-600 hover:bg-blue-700 text-white rounded px-3 py-2 font-semibold transition">Subscribe</button>
+                        class="bg-blue-700 hover:bg-blue-800 text-white rounded px-3 py-2 font-semibold transition">Subscribe</button>
                 </form>
             </div>
         </div>

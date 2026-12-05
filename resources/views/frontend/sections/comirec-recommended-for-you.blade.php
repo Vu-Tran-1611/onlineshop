@@ -38,19 +38,8 @@
 
                 <div class="comirec-pagination  text-center"></div>
             </div>
-
-
-        @endif
-
-
-    </div>
-
-
-</div>
-
-
-@push('scripts')
-    <script>
+            {{-- Start the carousel; runs when the loader inserts this section --}}
+            <script>
         new Swiper('.comirecSwiper', {
             slidesPerView: 1.1,
             spaceBetween: 14,
@@ -79,11 +68,13 @@
                 }
             }
         });
+            </script>
 
-        // Product button click
-        $(".product").on("click", function() {
-            const url = $(this).data("url");
-            window.location.replace(url);
-        });
-    </script>
-@endpush
+
+        @endif
+
+
+    </div>
+
+
+</div>

@@ -45,7 +45,7 @@
 
     <div class="flex justify-center mt-6">
         <a href="{{ route('more-products-by-flash-sale') }}"
-             class="bg-sky-600 text-white px-6 py-2 rounded-md font-semibold hover:bg-sky-800 transition">
+             class="bg-sky-700 text-white px-6 py-2 rounded-md font-semibold hover:bg-sky-800 transition">
             See More
         </a>
     </div>

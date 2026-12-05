@@ -139,7 +139,7 @@
                                 </div>
                             </div>
                             <button
-                                class="w-full hover:bg-sky-700 filter-btn my-2 rounded-sm bg-sky-600 text-white py-1 px-4">Filter</button>
+                                class="w-full hover:bg-sky-800 filter-btn my-2 rounded-sm bg-sky-700 text-white py-1 px-4">Filter</button>
 
                         </form>
                     </div>

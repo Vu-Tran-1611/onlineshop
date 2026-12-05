@@ -5,10 +5,13 @@ use Illuminate\Http\Client\RequestException;
 
 class RecommendationApiService
 {
+    // Sections load after the page, so a slow ML service only delays its own section
+    private const TIMEOUT_SECONDS = 3;
+
     public function getRecommendations($productId,$model,$topK,$version = "v1")
     {
         $baseUrl = config('services.python_api.url');
-        $response = Http::timeout(10)->post($baseUrl . '/recommend', [
+        $response = Http::timeout(self::TIMEOUT_SECONDS)->post($baseUrl . '/recommend', [
             'product_id' => $productId,
             'model_name' => $model,
             'top_k' => $topK,
@@ -27,7 +30,7 @@ class RecommendationApiService
     public function getUserRecentRecommendations($userId,$interactions,$model,$topK)
     {
         $baseUrl = config('services.python_api.url');
-        $response = Http::timeout(10)->post($baseUrl . '/recommend/recent', [
+        $response = Http::timeout(self::TIMEOUT_SECONDS)->post($baseUrl . '/recommend/recent', [
             'user_id' => $userId,
             'interactions' => $interactions,
             'model_name' => $model,
@@ -46,7 +49,7 @@ class RecommendationApiService
     // public function getUserPersonalizedRecommendations($userId,$model,$topK)
     // {
     //     $baseUrl = config('services.python_api.url');
-    //     $response = Http::timeout(10)->post($baseUrl . '/recommend/retrain', [
+    //     $response = Http::timeout(self::TIMEOUT_SECONDS)->post($baseUrl . '/recommend/retrain', [
     //         'user_id' => $userId,
     //         'model_name' => $model,
     //         'top_k' => $topK

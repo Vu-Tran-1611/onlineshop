@@ -200,7 +200,7 @@
                             <div class="flex flex-col md:flex-row gap-3 mt-6">
                                 {{-- Add to Cart --}}
                                 <button
-                                    class="add-to-cart flex items-center justify-center gap-2 text-white bg-sky-600 border-2 border-sky-600 hover:bg-white hover:text-sky-600 transition-all font-semibold text-sx rounded-xl px-3 py-2 shadow-md hover:shadow-lg min-w-[180px]">
+                                    class="add-to-cart flex items-center justify-center gap-2 text-white bg-sky-700 border-2 border-sky-600 hover:bg-white hover:text-sky-600 transition-all font-semibold text-sx rounded-xl px-3 py-2 shadow-md hover:shadow-lg min-w-[180px]">
                                     <i class="fa-solid fa-cart-shopping"></i>
                                     Add to Cart
                                 </button>
@@ -497,27 +497,16 @@
         {{-- You may also like   --}}
         {{-- KNN + Cosine Similarity --}}
 
-        {{-- Similar products (ML service: similar_products) --}}
-        <div>
-            <div class="flex items-center gap-3 my-8">
-                <span class="block w-10 h-1 bg-gradient-to-r from-sky-400 to-sky-700 rounded"></span>
-                <h1 class="text-slate-700 uppercase text-2xl font-bold tracking-wide">
-                    You May Also Like These Products
-                </h1>
-                <span class="block flex-1 h-1 bg-gradient-to-l from-sky-400 to-sky-700 rounded"></span>
-            </div>
-            <div class="grid gap-4 pt-5 grid-cols-5">
-                @include('frontend.partials.filtered-product-list', [
-                    // 'products' => $productsBelongsToSameCategory,
-                    'products' => $similarProducts,
-                ])
-            </div>
-        </div>
-
-
-        {{-- ComiRec Recommended Products --}}
-        @if (isset($comirecRecommendedProducts) && $comirecRecommendedProducts->isNotEmpty())
-            @include('frontend.sections.comirec-recommended-for-you')
+        {{-- Similar products and ComiRec load after the page renders, so the page never waits for the ML service --}}
+        @include('frontend.partials.recommendation-placeholder', [
+            'url' => route('recommendations.similar', $product->id),
+            'title' => 'You May Also Like These Products',
+        ])
+        @if ($loadComirec)
+            @include('frontend.partials.recommendation-placeholder', [
+                'url' => route('recommendations.for-you'),
+                'title' => 'Continue Exploring Your Style',
+            ])
         @endif
 
 

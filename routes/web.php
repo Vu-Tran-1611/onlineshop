@@ -3,6 +3,7 @@
 use App\Http\Controllers\Frontend\CartController;
 use App\Http\Controllers\Frontend\BotChatController;
 use App\Http\Controllers\Frontend\HomeController;
+use App\Http\Controllers\Frontend\RecommendationController;
 use App\Http\Controllers\ProfileController;
 use App\Jobs\SendWelcomeEmailJob;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,16 @@ Route::middleware('auth')->group(function () {
 Route::get("get-slug-url/", [HomeController::class, "getSlugUrl"])->name("get-slug-url");
 
 Route::get("/product", [HomeController::class, "product"])->name("product");
+
+// Recommendation sections, loaded by the browser after the page renders
+Route::prefix('recommendations')->name('recommendations.')->middleware('throttle:60,1')->group(function () {
+    Route::get('/similar/{product}', [RecommendationController::class, 'similar'])->whereNumber('product')->name('similar');
+    Route::middleware('auth')->group(function () {
+        Route::get('/home', [RecommendationController::class, 'home'])->name('home');
+        Route::get('/for-you', [RecommendationController::class, 'forYou'])->name('for-you');
+        Route::get('/cart', [RecommendationController::class, 'cart'])->name('cart');
+    });
+});
 
 Route::get("/not-found", [HomeController::class, "notFound"])->name("not-found");
 
