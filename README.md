@@ -60,6 +60,8 @@ The platform connects to a FastAPI recommendation service to display personalize
 
 Recommendation results are cached per user (15-minute TTL) and refreshed when interaction history changes.
 
+Pages never wait for the recommendation service. The home, product and cart pages render first and show a skeleton where each recommendation section goes; the browser then loads the section from `GET /recommendations/{home|similar/{id}|for-you|cart}` (`RecommendationController`, `RecommendationSectionService`). If the service fails or finds nothing, the section is hidden. Similar products are cached for a day per product, and calls to the service time out after 3 seconds. Guests and shoppers without interactions see the log-in hint on the home page right away.
+
 ### AI Shopping Assistant
 
 The platform connects to a FastAPI AI assistant that uses an LLM, LangChain tool-calling logic, and RAG over store-policy documents to answer product and customer-support questions. The assistant is accessible via a chat widget on the frontend and is backed by a knowledge base of policy documents stored in the database.
