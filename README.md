@@ -14,7 +14,7 @@ Live application: [https://demo.fashion-shop.uk](https://demo.fashion-shop.uk)
 - Browse products by category, sub-category, brand, shop, or flash sale
 - Search products by keyword with filters for price range and product type
 - View product detail pages with image gallery, variants, and customer reviews
-- See a stock line on product pages and chat cards ("Only 4 left · more arriving Dec 18, 2026", "Out of stock · back Jan 20, 2027"); Add to Cart and the quantity selector are locked when a product is out of stock
+- See a stock line under the price on product pages, product cards and chat cards ("Only 4 left · more arriving Dec 18, 2026", "Out of stock · back Jan 20, 2027"); out-of-stock products show a lock badge on their cards, and Add to Cart and the quantity selector are locked on the product page. Restocks are loaded once per request (`ProductRestockService` is scoped), so a page of cards runs one restock query
 - Add products to cart with variant selection; update quantities or remove items
 - Apply coupon codes (percentage or fixed discount) at cart stage
 - Checkout with saved delivery address; pay via Stripe or Cash on Delivery

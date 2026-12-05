@@ -102,6 +102,11 @@
                     @endif
                 </div>
 
+                {{-- Stock status with the next delivery --}}
+                <div class="px-5">
+                    @include('frontend.partials.stock-label', ['label' => $stockLabel])
+                </div>
+
 
                 <div class="">
 
@@ -174,7 +179,7 @@
                     @php
                         $outOfStock = $product->qty <= 0;
                     @endphp
-                    <div class="flex my-10 flex-wrap items-center gap-y-3">
+                    <div class="flex my-10 items-center">
                         <span class="text-slate-500 min-w-[100px] capitalize">Quantity</span>
                         <div class="flex {{ $outOfStock ? 'pointer-events-none opacity-50' : '' }}" @if ($outOfStock) aria-disabled="true" @endif>
                             {{-- Decrease quantity --}}
@@ -192,8 +197,6 @@
                             </p>
                         </div>
 
-                        {{-- Stock message with the next delivery --}}
-                        @include('frontend.partials.stock-label', ['label' => $stockLabel, 'class' => 'ml-4'])
                     </div>
 
                     <div class="flex gap-7">

@@ -1,12 +1,22 @@
+@php
+    // Stock line for this card; restocks are loaded once per request
+    $stockLabel = app(\App\Services\Ai\ProductRestockService::class)->label($p);
+    $outOfStock = $stockLabel['tone'] === 'out';
+@endphp
 <li
     class="w-full h-full cursor-pointer group bg-white rounded-xl overflow-hidden shadow-lg relative hover:shadow-2xl hover:-translate-y-2 transition-all hover:border-sky-600 flex flex-col justify-between leading-6 border border-slate-100">
        <div class="relative">
-           <img class="h-64 w-full object-cover group-hover:scale-105 transition-transform duration-300"
+           <img class="h-64 w-full object-cover group-hover:scale-105 transition-transform duration-300 {{ $outOfStock ? 'opacity-60 grayscale' : '' }}"
                src="{{ isset($p->thumb_image) ? asset($p->thumb_image) : '' }}"/>
            <div class="absolute top-2 left-2 flex gap-2 w-full pr-2 justify-between">
                <span class="bg-sky-600 rounded-full text-white px-3 py-1 text-xs shadow">
                    {{ getProductType($p) }}
                </span>
+               @if ($outOfStock)
+                   <span class="bg-slate-800/85 rounded-full text-white px-3 py-1 text-xs font-semibold shadow flex items-center gap-1">
+                       <i class="fa-solid fa-lock" aria-hidden="true"></i> Out of stock
+                   </span>
+               @endif
 
            </div>
            {{-- <div class="absolute top-2 right-2">
@@ -41,6 +51,10 @@
                <span class="text-xs text-slate-500 flex items-center gap-1">
                    <i class="fa-solid fa-fire text-orange-700"></i> {{ $p->soldCount() }} Sold
                </span>
+           </div>
+           {{-- Stock status under the price --}}
+           <div>
+               @include('frontend.partials.stock-label', ['label' => $stockLabel, 'size' => 'sm'])
            </div>
            <div class="flex gap-1 mt-1">
                @php
