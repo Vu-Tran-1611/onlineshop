@@ -72,13 +72,15 @@ For a whole category with no details ("do you have clothes?", "cosmetics"), the 
 
 The assistant can also manage the shopper's cart ("show my cart", "add the second one", "remove the hoodie"). For each chat message from a logged-in shopper, `ChatCartService` creates a cart-only Sanctum token that lasts 5 minutes, sends it to the AI service, and deletes it once the answer arrives; guests get a "Log in" button instead. Cart rows are shown as cart cards (variants, quantity, line total, subtotal) and the navbar cart count updates. When a change needs the shopper's OK (an interpreted request, a partial name, several rows, or emptying the cart), the answer shows Confirm/Cancel buttons: a click calls `POST /bot-chat/confirm`, which carries out the saved action in Laravel (no AI call). A pending action is valid only for the very next message, and typing "yes" also confirms it. Logging in starts a new chat (`App\Listeners\ResetChatOnLogin`).
 
+Stock questions about a specific product ("is the iPhone 16 Pro Max in stock?", "when will it be back?") are answered by the Inventory Agent. The AI service returns those products as `stock_product_ids`, and their chat cards show a colored stock line from `ProductRestockService::stockLabels()`: "120 in stock", "Only 4 left · more arriving Dec 18, 2026" (10 or fewer), or "Out of stock · back Jan 20, 2027" / "no restock scheduled". The ids are saved with the message, so the line stays when the chat history is redrawn.
+
 ### AI Product Search API
 
 A REST endpoint (`/api/ai/products/search`) allows the AI assistant to query products by keyword, category, sub-category, brand, price range, and product type. The endpoint is throttled at 60 requests per minute.
 
 ### AI Product Availability API
 
-`/api/ai/products/availability?name=...` returns stock and current price by product name. An exact name is matched in the database first; otherwise Meilisearch finds partial matches (typo and plural tolerant, every word must match), falling back to a database `LIKE` search when Meilisearch is off or fails.
+`/api/ai/products/availability?name=...` or `?product_id=...` returns stock and current price. With an optional `quantity` it also returns `requested_quantity` and `enough_in_stock`. An exact name is matched in the database first; otherwise Meilisearch finds partial matches (typo and plural tolerant, every word must match), falling back to a database `LIKE` search when Meilisearch is off or fails.
 
 ### AI Product Restock API
 

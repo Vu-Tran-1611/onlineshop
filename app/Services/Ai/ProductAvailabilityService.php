@@ -45,6 +45,17 @@ class ProductAvailabilityService
     }
 
 
+    // Find one active product by id, in the same shape as findByName
+    public function findById(int $id): array
+    {
+        $products = $this->baseQuery()->whereKey($id)->get();
+
+        return [
+            'match_type' => $products->isNotEmpty() ? self::MATCH_EXACT : self::MATCH_NONE,
+            'products' => $products,
+        ];
+    }
+
     // Find partial matches with Meilisearch (typo and plural tolerant), most relevant first
     private function searchPartial(string $name, int $limit): Collection
     {

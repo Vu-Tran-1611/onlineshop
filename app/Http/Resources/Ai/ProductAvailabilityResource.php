@@ -11,6 +11,7 @@ class ProductAvailabilityResource extends JsonResource
     public function toArray(Request $request): array
     {
         $isOnSale = checkSale($this->resource);
+        $quantity = $request->integer('quantity') ?: null;
 
         return [
             'id' => $this->id,
@@ -22,6 +23,11 @@ class ProductAvailabilityResource extends JsonResource
             'is_on_sale' => $isOnSale,
             'current_price' => (float) ($isOnSale ? $this->offer_price : $this->price),
             'url' => productUrl($this->slug),
+            // Only when the caller asked about a quantity
+            $this->mergeWhen($quantity !== null, fn () => [
+                'requested_quantity' => $quantity,
+                'enough_in_stock' => $this->qty >= $quantity,
+            ]),
         ];
     }
 }

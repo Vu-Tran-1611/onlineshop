@@ -14,7 +14,9 @@ class ProductAvailabilityRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'min:2', 'max:255'],
+            'product_id' => ['required_without:name', 'nullable', 'integer', 'min:1'],
+            'name' => ['required_without:product_id', 'nullable', 'string', 'min:2', 'max:255'],
+            'quantity' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:20'],
         ];
     }

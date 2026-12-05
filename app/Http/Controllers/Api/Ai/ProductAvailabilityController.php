@@ -15,19 +15,24 @@ class ProductAvailabilityController extends Controller
     }
 
     /**
-     * Return stock quantity and price for products matching a name.
+     * Return stock quantity and price for a product id, or for products matching a name.
      */
     public function show(ProductAvailabilityRequest $request): JsonResponse
     {
+        $productId = $request->validated('product_id') ? (int) $request->validated('product_id') : null;
         $name = $request->validated('name');
+        $quantity = $request->validated('quantity') ? (int) $request->validated('quantity') : null;
         $limit = (int) $request->validated('limit', 5);
 
-        $result = $this->availabilityService->findByName($name, $limit);
+        $result = $productId
+            ? $this->availabilityService->findById($productId)
+            : $this->availabilityService->findByName($name, $limit);
         $products = $result['products'];
 
         return response()->json([
             'success' => true,
-            'query' => ['name' => $name, 'limit' => $limit],
+            'query' => array_filter(['product_id' => $productId, 'name' => $name, 'quantity' => $quantity,
+                'limit' => $productId ? null : $limit]),
             'found' => $products->isNotEmpty(),
             'match_type' => $result['match_type'],
             'count' => $products->count(),

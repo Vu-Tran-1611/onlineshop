@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\Ai;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ai\ProductRestockRequest;
-use App\Models\Product;
 use App\Services\Ai\ProductAvailabilityService;
 use App\Services\Ai\ProductRestockService;
 use Illuminate\Http\JsonResponse;
@@ -25,15 +24,10 @@ class ProductRestockController extends Controller
         $quantity = $request->validated('quantity') ? (int) $request->validated('quantity') : null;
         $limit = (int) $request->validated('limit', 5);
 
-        if ($productId) {
-            $products = Product::where('status', 1)->where('is_approved', 1)->whereKey($productId)->get();
-            $matchType = $products->isEmpty() ? ProductAvailabilityService::MATCH_NONE : ProductAvailabilityService::MATCH_EXACT;
-        } else {
-            // Same name lookup as the availability API: exact first, then Meilisearch partial matches
-            $result = $this->availability->findByName($name, $limit);
-            $products = $result['products'];
-            $matchType = $result['match_type'];
-        }
+        // Same lookup as the availability API: by id, or exact name first, then Meilisearch partial matches
+        $result = $productId ? $this->availability->findById($productId) : $this->availability->findByName($name, $limit);
+        $products = $result['products'];
+        $matchType = $result['match_type'];
 
         return response()->json([
             'success' => true,

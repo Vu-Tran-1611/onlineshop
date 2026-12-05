@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\SubCategory;
 use App\Models\User;
+use App\Services\Ai\ProductRestockService;
 use App\Services\Ai\ProductSearchService;
 use App\Services\Chat\ChatCartService;
 use App\Services\Chat\ChatMemoryService;
@@ -28,6 +29,7 @@ class BotChatController extends Controller
         private readonly ChatMemoryService $memory,
         private readonly ProductSearchService $productSearch,
         private readonly ChatCartService $chatCart,
+        private readonly ProductRestockService $restocks,
     ) {
     }
 
@@ -65,6 +67,8 @@ class BotChatController extends Controller
             if ($response->successful()) {
                 $answer = $this->memory->stripNotes((string) $response->json('response', ''));
                 $products = $this->loadProducts($response->json('products', []));
+                // Products the inventory agent answered about show a stock line
+                $stockIds = array_map('intval', (array) $response->json('stock_product_ids', []));
                 $badgeCategories = $this->loadBadgeCategories('name', $response->json('narrow_categories', []));
                 $cart = [
                     'items' => $this->chatCart->items($user, $response->json('cart_item_ids', [])),
@@ -78,14 +82,14 @@ class BotChatController extends Controller
 
                 $this->memory->append($conversationId, Auth::id(), $conversation, [
                     $this->message('user', $validated['message']),
-                    $this->message('assistant', $answer, $products, $badgeCategories, $cart),
+                    $this->message('assistant', $answer, $products, $badgeCategories, $cart, $stockIds),
                 ]);
                 $this->queueConversationCookie($conversationId);
 
                 return response()->json(array_merge([
                     'answer' => $answer,
                     'answer_html' => $this->renderAnswer($answer),
-                    'products_html' => $this->renderProducts($products, $this->addToConfirm($cart['pending'], isLast: true)),
+                    'products_html' => $this->renderProducts($products, $this->addToConfirm($cart['pending'], isLast: true), $stockIds),
                     'badges_html' => $this->renderBadges($badgeCategories),
                 ], $this->cartReply($cart, isLast: true), $this->cartChange($user, (bool) $response->json('cart_changed'))));
             }
@@ -131,7 +135,8 @@ class BotChatController extends Controller
                 'role' => $message['role'],
                 'content' => $message['content'],
                 'answer_html' => $message['role'] === 'assistant' ? $this->renderAnswer($message['content']) : null,
-                'products_html' => $this->renderProducts($products, $this->addToConfirm($cart['pending'], $index === $lastIndex)),
+                'products_html' => $this->renderProducts($products, $this->addToConfirm($cart['pending'], $index === $lastIndex),
+                    $message['stock_product_ids'] ?? []),
                 'badges_html' => $this->renderBadges($badgeCategories),
             ], $this->cartReply($cart, isLast: $index === $lastIndex));
         }, $stored, array_keys($stored));
@@ -275,7 +280,8 @@ class BotChatController extends Controller
         string $content,
         ?Collection $products = null,
         ?Collection $badgeCategories = null,
-        array $cart = []
+        array $cart = [],
+        array $stockProductIds = []
     ): array {
         $products ??= collect();
         $badgeCategories ??= collect();
@@ -285,6 +291,7 @@ class BotChatController extends Controller
             'role' => $role,
             'content' => $content,
             'product_ids' => $products->pluck('id')->all(),
+            'stock_product_ids' => $stockProductIds,
             // Short list so follow-ups like "the second one" can be understood
             'products_note' => $products->values()->map(fn (Product $product, int $i) => sprintf(
                 '%d. %s $%s (id %d)',
@@ -355,12 +362,15 @@ class BotChatController extends Controller
         return $isLast ? $this->chatCart->confirmCard($pending) : null;
     }
 
-    // Render product cards, or nothing when there are no products
-    private function renderProducts(Collection $products, ?array $confirm = null): string
+    // Render product cards, or nothing when there are no products; $stockIds get a stock line
+    private function renderProducts(Collection $products, ?array $confirm = null, array $stockIds = []): string
     {
-        return $products->isEmpty()
-            ? ''
-            : view('frontend.sections.partials.bot_product_cards', compact('products', 'confirm'))->render();
+        if ($products->isEmpty()) {
+            return '';
+        }
+        $stock = $this->restocks->stockLabels($products->whereIn('id', $stockIds));
+
+        return view('frontend.sections.partials.bot_product_cards', compact('products', 'confirm', 'stock'))->render();
     }
 
     // Render subcategory badges, or nothing when there are none
