@@ -15,6 +15,7 @@ use App\Models\SubCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use App\Services\Ai\ProductRestockService;
 use App\Services\RecommendationSectionService;
 use Illuminate\Support\Facades\Log;
 use App\Jobs\StoreProductInteractionJob;
@@ -184,6 +185,8 @@ class HomeController extends Controller
                 "numberOfReviews" => $numberOfReviews,
                 "averageRating" => $averageRating,
                 "isInWishlist" => $isInWishlist,
+                // Stock line with the next delivery, e.g. "Out of stock · back Jan 20, 2027"
+                "stockLabel" => app(ProductRestockService::class)->stockLabels(collect([$product]))[$product->id],
             ]);
         } else {
             // Product based on category filter

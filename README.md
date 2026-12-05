@@ -14,6 +14,7 @@ Live application: [https://demo.fashion-shop.uk](https://demo.fashion-shop.uk)
 - Browse products by category, sub-category, brand, shop, or flash sale
 - Search products by keyword with filters for price range and product type
 - View product detail pages with image gallery, variants, and customer reviews
+- See a stock line on product pages and chat cards ("Only 4 left · more arriving Dec 18, 2026", "Out of stock · back Jan 20, 2027"); Add to Cart and the quantity selector are locked when a product is out of stock
 - Add products to cart with variant selection; update quantities or remove items
 - Apply coupon codes (percentage or fixed discount) at cart stage
 - Checkout with saved delivery address; pay via Stripe or Cash on Delivery
@@ -72,7 +73,7 @@ For a whole category with no details ("do you have clothes?", "cosmetics"), the 
 
 The assistant can also manage the shopper's cart ("show my cart", "add the second one", "remove the hoodie"). For each chat message from a logged-in shopper, `ChatCartService` creates a cart-only Sanctum token that lasts 5 minutes, sends it to the AI service, and deletes it once the answer arrives; guests get a "Log in" button instead. Cart rows are shown as cart cards (variants, quantity, line total, subtotal) and the navbar cart count updates. When a change needs the shopper's OK (an interpreted request, a partial name, several rows, or emptying the cart), the answer shows Confirm/Cancel buttons: a click calls `POST /bot-chat/confirm`, which carries out the saved action in Laravel (no AI call). A pending action is valid only for the very next message, and typing "yes" also confirms it. Logging in starts a new chat (`App\Listeners\ResetChatOnLogin`).
 
-Stock questions about a specific product ("is the iPhone 16 Pro Max in stock?", "when will it be back?") are answered by the Inventory Agent. The AI service returns those products as `stock_product_ids`, and their chat cards show a colored stock line from `ProductRestockService::stockLabels()`: "120 in stock", "Only 4 left · more arriving Dec 18, 2026" (10 or fewer), or "Out of stock · back Jan 20, 2027" / "no restock scheduled". The ids are saved with the message, so the line stays when the chat history is redrawn.
+Stock questions about a specific product ("is the iPhone 16 Pro Max in stock?", "when will it be back?") are answered by the Inventory Agent. The AI service returns those products as `stock_product_ids`, and their chat cards show a colored stock line from `ProductRestockService::stockLabels()` (the same `partials/stock-label` pill as the product page): "120 in stock", "Only 4 left · more arriving Dec 18, 2026" (10 or fewer), or "Out of stock · back Jan 20, 2027" / "no restock scheduled". The ids are saved with the message, so the line stays when the chat history is redrawn.
 
 ### AI Product Search API
 

@@ -170,17 +170,20 @@
                         @endforeach
                     </div>
 
-                    {{-- Quantity Selector --}}
-                    <div class="flex my-10 items-center">
+                    {{-- Quantity Selector (locked when out of stock) --}}
+                    @php
+                        $outOfStock = $product->qty <= 0;
+                    @endphp
+                    <div class="flex my-10 flex-wrap items-center gap-y-3">
                         <span class="text-slate-500 min-w-[100px] capitalize">Quantity</span>
-                        <div class="flex">
+                        <div class="flex {{ $outOfStock ? 'pointer-events-none opacity-50' : '' }}" @if ($outOfStock) aria-disabled="true" @endif>
                             {{-- Decrease quantity --}}
                             <p class="decrease cursor-pointer border-2 border-slate-200 py-1 px-3">-</p>
 
                             {{-- Quantity input --}}
                             <input value="1" type="text"
                                 class="quantity text-center w-[80px] border-x-0 border-y-2 border-slate-200 focus:ring-0 focus:border-slate-200"
-                                oninput="this.value = this.value.replace(/[^0-9]/g, '')" />
+                                oninput="this.value = this.value.replace(/[^0-9]/g, '')" @disabled($outOfStock) />
 
                             {{-- Increase quantity --}}
                             <p data-max="{{ $product->qty }}"
@@ -189,8 +192,8 @@
                             </p>
                         </div>
 
-                        {{-- Stock message --}}
-                        <p class="text-sm text-slate-500">&emsp;{{ $product->qty }} available</p>
+                        {{-- Stock message with the next delivery --}}
+                        @include('frontend.partials.stock-label', ['label' => $stockLabel, 'class' => 'ml-4'])
                     </div>
 
                     <div class="flex gap-7">
@@ -198,12 +201,20 @@
                             <input type="hidden" name="product_id" value="{{ $product->id }}" />
                             <input type="hidden" name="quantity" value="1" />
                             <div class="flex flex-col md:flex-row gap-3 mt-6">
-                                {{-- Add to Cart --}}
-                                <button
-                                    class="add-to-cart flex items-center justify-center gap-2 text-white bg-sky-700 border-2 border-sky-600 hover:bg-white hover:text-sky-600 transition-all font-semibold text-sx rounded-xl px-3 py-2 shadow-md hover:shadow-lg min-w-[180px]">
-                                    <i class="fa-solid fa-cart-shopping"></i>
-                                    Add to Cart
-                                </button>
+                                {{-- Add to Cart, locked when out of stock --}}
+                                @if ($outOfStock)
+                                    <button type="button" disabled aria-disabled="true"
+                                        class="flex items-center justify-center gap-2 text-slate-500 bg-slate-200 border-2 border-slate-300 cursor-not-allowed font-semibold text-sx rounded-xl px-3 py-2 min-w-[180px]">
+                                        <i class="fa-solid fa-lock"></i>
+                                        Out of Stock
+                                    </button>
+                                @else
+                                    <button
+                                        class="add-to-cart flex items-center justify-center gap-2 text-white bg-sky-700 border-2 border-sky-600 hover:bg-white hover:text-sky-600 transition-all font-semibold text-sx rounded-xl px-3 py-2 shadow-md hover:shadow-lg min-w-[180px]">
+                                        <i class="fa-solid fa-cart-shopping"></i>
+                                        Add to Cart
+                                    </button>
+                                @endif
 
 
                                 {{-- Add to Wishlist --}}

@@ -3,12 +3,6 @@
     // Format a price with thousands separators
     $money = fn ($value) => '$' . number_format((float) $value, fmod((float) $value, 1) ? 2 : 0);
     $stock ??= [];
-    // Colors of the stock line: in stock, low stock, out of stock
-    $stockTones = [
-        'in' => 'bg-emerald-50 text-emerald-800 ring-emerald-200',
-        'low' => 'bg-amber-50 text-amber-800 ring-amber-200',
-        'out' => 'bg-rose-50 text-rose-800 ring-rose-200',
-    ];
 @endphp
 
 <ul class="flex flex-col gap-4" aria-label="Suggested products">
@@ -71,10 +65,7 @@
                 </div>
 
                 @isset($stock[$p->id])
-                    <p class="mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ring-1 {{ $stockTones[$stock[$p->id]['tone']] }}">
-                        <i class="fa-solid fa-box" aria-hidden="true"></i>
-                        {{ $stock[$p->id]['text'] }}
-                    </p>
+                    @include('frontend.partials.stock-label', ['label' => $stock[$p->id], 'class' => 'mt-2'])
                 @endisset
 
                 @if ($shortText !== '')
