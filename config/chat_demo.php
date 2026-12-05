@@ -5,14 +5,8 @@
 // Codes are the presenter's first initial + the question's order.
 return [
     'questions' => [
-        // Vu: Store Policy Agent
-        'v1' => 'What is your return policy?',
-        'v2' => 'How long does shipping take?',
-        'v3' => 'Can I cancel my order after placing it?',
-        // Vu: Product Search Agent
-        'v4' => 'My kid is bored at home, any ideas?',
-        'v5' => 'I want a gift for my brother who loves games',
-        'v6' => 'Do you have any under $30?',
-        'v7' => 'Do you have clothes?',
+        // Vu: Product Search + Store Policy agents in one question (meaning-based search, shipping and returns)
+        'v1' => "My niece's birthday is next weekend and she's obsessed with cute, cuddly characters she can hug at night. "
+            . 'What could I get her, how long will shipping take so it arrives in time, and can I return it if she already has one?',
     ],
 ];
