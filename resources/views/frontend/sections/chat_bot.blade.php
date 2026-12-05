@@ -586,7 +586,22 @@
             $input.css('height', 'auto').css('height', $input.prop('scrollHeight') + 'px');
         }
 
-        $input.on('input', resizeInput);
+        // Demo codes: typing a code like "v1" as the whole message fills in a prepared question (config/chat_demo.php)
+        const demoQuestions = @json(config('chat_demo.questions', []));
+
+        function expandDemoCode() {
+            const question = demoQuestions[$input.val().trim().toLowerCase()];
+            if (question) {
+                $input.val(question);
+                // Put the cursor at the end so Enter sends it right away
+                $input[0].setSelectionRange(question.length, question.length);
+            }
+        }
+
+        $input.on('input', function () {
+            expandDemoCode();
+            resizeInput();
+        });
 
         $input.on('keydown', function (event) {
             if (event.key === 'Enter' && !event.shiftKey && !event.originalEvent.isComposing) {
