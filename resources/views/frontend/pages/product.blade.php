@@ -103,7 +103,7 @@
                 </div>
 
                 {{-- Stock status with the next delivery --}}
-                <div class="px-5">
+                <div>
                     @include('frontend.partials.stock-label', ['label' => $stockLabel])
                 </div>
 
