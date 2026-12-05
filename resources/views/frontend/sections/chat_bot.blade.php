@@ -252,7 +252,29 @@
 
         // Disable Confirm/Cancel buttons for good once the shopper moves on
         function expireConfirmButtons() {
-            $messagesList.find('[data-bot-confirm]').attr('data-stale', '1').prop('disabled', true);
+            $messagesList.find('[data-bot-confirm], [data-variant-option]').attr('data-stale', '1').prop('disabled', true);
+        }
+
+        // Enable Confirm on a card once one option is picked for every variant
+        function refreshVariantConfirm($card) {
+            const $groups = $card.find('[data-variant-group]');
+            const pickedAll = $groups.toArray().every((group) => $(group).find('[aria-pressed="true"]').length === 1);
+            $card.find('[data-bot-confirm="confirm"]:not([data-stale])')
+                .attr('data-waiting-variants', pickedAll ? null : '')
+                .prop('disabled', !pickedAll || state.busy);
+        }
+
+        // Slide the card photo to the left and bring in the photo of the picked option
+        function slideCardImage($image, url) {
+            if (!$image.length || $image.attr('src') === url) {
+                return;
+            }
+            $image.css({ transition: 'transform 0.25s ease, opacity 0.25s ease', transform: 'translateX(-100%)', opacity: 0 });
+            setTimeout(function () {
+                $image.css({ transition: 'none', transform: 'translateX(100%)' }).attr('src', url);
+                $image[0].offsetWidth;
+                $image.css({ transition: 'transform 0.25s ease, opacity 0.25s ease', transform: 'translateX(0)', opacity: 1 });
+            }, 250);
         }
 
         // Show a spinner while the saved conversation loads
@@ -333,7 +355,7 @@
         function setRequestState(isLoading) {
             state.busy = isLoading;
             $messagesList.find('[data-bot-badge]').prop('disabled', isLoading);
-            $messagesList.find('[data-bot-confirm]:not([data-stale])').prop('disabled', isLoading);
+            $messagesList.find('[data-bot-confirm]:not([data-stale]):not([data-waiting-variants]), [data-variant-option]:not([data-stale])').prop('disabled', isLoading);
             $input.prop('disabled', isLoading);
             $sendButton.prop('disabled', isLoading);
             $sendButton.toggleClass('opacity-60 cursor-not-allowed', isLoading);
@@ -509,6 +531,22 @@
         });
 
         // Confirm or cancel a cart change directly, without asking the AI
+        // Pick a variant option on a product card
+        $messagesList.on('click', '[data-variant-option]', function () {
+            const $option = $(this);
+            if (state.busy || $option.is('[data-stale]')) {
+                return;
+            }
+            $option.closest('[data-variant-group]').find('[data-variant-option]').attr('aria-pressed', 'false');
+            $option.attr('aria-pressed', 'true');
+
+            const $card = $option.closest('li');
+            if ($option.data('image')) {
+                slideCardImage($card.find('[data-bot-card-image]'), $option.data('image'));
+            }
+            refreshVariantConfirm($card);
+        });
+
         $messagesList.on('click', '[data-bot-confirm]', function () {
             if (state.busy) {
                 return;
@@ -517,6 +555,9 @@
             const $button = $(this);
             const decision = $button.data('bot-confirm');
             const actionId = $button.data('action-id');
+            // Options picked on the card, sent with Confirm
+            const variantItemIds = $button.closest('li').find('[data-variant-option][aria-pressed="true"]')
+                .map(function () { return $(this).data('variant-option'); }).get();
             expireConfirmButtons();
             appendMessage(decision === 'confirm' ? 'Yes, go ahead' : 'No, cancel', 'customer');
             setRequestState(true);
@@ -525,7 +566,7 @@
             $.ajax({
                 url: CONFIRM_URL,
                 method: 'POST',
-                data: { action_id: actionId, decision: decision },
+                data: { action_id: actionId, decision: decision, variant_item_ids: variantItemIds },
                 success: function (response) {
                     appendBotReply(response);
                 },

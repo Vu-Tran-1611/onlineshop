@@ -100,8 +100,24 @@ class ChatCartService
         return null;
     }
 
-    // Carry out a confirmed action; return the answer and the cart rows to show
-    public function confirm(User $user, array $pending): array
+    // Return what the product card needs for a pending add: the product, the action and its variant choices
+    public function confirmCard(?array $pending): ?array
+    {
+        if (!$pending || $pending['type'] !== 'add') {
+            return null;
+        }
+        $product = Product::with('productImageGalleries')->find($pending['product_id']);
+
+        return [
+            'product_id' => $pending['product_id'],
+            'action_id' => $pending['id'],
+            'variants' => $product ? $this->variants->choices($product, $pending['variants'] ?? []) : [],
+        ];
+    }
+
+    // Carry out a confirmed action; return the answer and the cart rows to show.
+    // Variant options picked on the card replace the ones the AI suggested; the cart checks they belong to the product.
+    public function confirm(User $user, array $pending, array $pickedVariantIds = []): array
     {
         try {
             if ($pending['type'] === 'add') {
@@ -109,10 +125,11 @@ class ChatCartService
                 if (!$product) {
                     throw new CartException('product_not_found', 'This product is no longer available.', 404);
                 }
-                $variantIds = $this->variants->idsFromNames($product, $pending['variants']);
+                $variantIds = $pickedVariantIds ?: $this->variants->idsFromNames($product, $pending['variants']);
                 $item = $this->cart->add($user, $product, $pending['quantity'], $variantIds);
+                $options = collect($item->variants())->map(fn ($value, $name) => ucfirst($name) . ": {$value}")->implode(', ');
 
-                return ['answer' => "Done! I added {$pending['quantity']} {$product->name} to your cart.",
+                return ['answer' => "Done! I added {$pending['quantity']} {$product->name}" . ($options ? " ({$options})" : '') . ' to your cart.',
                     'items' => $this->items($user, [$item->id])];
             }
 

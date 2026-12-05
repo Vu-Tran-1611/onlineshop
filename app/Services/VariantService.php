@@ -57,6 +57,29 @@ class VariantService
             ->all();
     }
 
+    // Return the variants a shopper can pick on a card, with the chosen ones selected and each option's photo
+    // e.g. [['id' => 5, 'name' => 'color', 'is_swipe' => true, 'items' => [['id' => 7, 'name' => 'Gray', 'image' => 'uploads/..', 'selected' => true]]]]
+    public function choices(Product $product, array $chosenNames = []): array
+    {
+        $chosen = collect($chosenNames)->mapWithKeys(fn ($item, $variant) => [mb_strtolower($variant) => mb_strtolower((string) $item)]);
+        $photos = $product->productImageGalleries
+            ->filter(fn ($gallery) => $gallery->name)
+            ->keyBy(fn ($gallery) => mb_strtolower($gallery->name));
+
+        return $this->active($product)->map(fn ($variant) => [
+            'id' => $variant->id,
+            'name' => $variant->name,
+            'is_swipe' => (bool) $variant->is_swipe,
+            'items' => $variant->product_variant_item->map(fn ($item) => [
+                'id' => $item->id,
+                'name' => $item->name,
+                // Only swipe variants (e.g. color) change the photo
+                'image' => $variant->is_swipe ? $photos->get(mb_strtolower($item->name))?->image : null,
+                'selected' => $chosen->get(mb_strtolower($variant->name)) === mb_strtolower($item->name),
+            ])->values()->all(),
+        ])->values()->all();
+    }
+
     // Load active variants with their active items
     private function active(Product $product): Collection
     {

@@ -187,6 +187,9 @@ class BotChatController extends Controller
         $validated = $request->validate([
             'action_id' => 'required|string|max:64',
             'decision' => 'required|in:confirm,cancel',
+            // Variant options picked on the product card
+            'variant_item_ids' => 'nullable|array|max:10',
+            'variant_item_ids.*' => 'integer',
         ]);
 
         $user = Auth::user();
@@ -201,7 +204,7 @@ class BotChatController extends Controller
 
         if ($validated['decision'] === 'confirm') {
             $question = 'Yes, go ahead';
-            $result = $this->chatCart->confirm($user, $pending);
+            $result = $this->chatCart->confirm($user, $pending, array_map('intval', $validated['variant_item_ids'] ?? []));
         } else {
             $question = 'No, cancel';
             $result = ['answer' => "Okay, I didn't change your cart.", 'items' => collect()];
@@ -346,12 +349,10 @@ class BotChatController extends Controller
         ]);
     }
 
-    // Return the product and action that get Confirm/Cancel buttons on the product card (adds only)
+    // Return the product, action and variant choices that get Confirm/Cancel on the product card (adds only)
     private function addToConfirm(?array $pending, bool $isLast): ?array
     {
-        return $pending && $isLast && $pending['type'] === 'add'
-            ? ['product_id' => $pending['product_id'], 'action_id' => $pending['id']]
-            : null;
+        return $isLast ? $this->chatCart->confirmCard($pending) : null;
     }
 
     // Render product cards, or nothing when there are no products
