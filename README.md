@@ -80,6 +80,10 @@ A REST endpoint (`/api/ai/products/search`) allows the AI assistant to query pro
 
 `/api/ai/products/availability?name=...` returns stock and current price by product name. An exact name is matched in the database first; otherwise Meilisearch finds partial matches (typo and plural tolerant, every word must match), falling back to a database `LIKE` search when Meilisearch is off or fails.
 
+### AI Product Restock API
+
+`/api/ai/products/restock?name=...` or `?product_id=...` (optional `quantity`) returns a product's current stock and its next scheduled delivery from the `product_restocks` table (`expected_date`, `quantity`), plus whether stock plus the delivery covers the requested quantity. Past, received and cancelled deliveries are ignored; without a scheduled delivery `restock` is `null` with a message, never a made-up date. Name lookup works like the availability API. Demo data: `php artisan db:seed --class=RestockDemoSeeder`.
+
 ### AI Product Details API
 
 `/api/ai/products/details?product_id=...` or `?name=...` returns a product's full name, brand, category, SKU, prices (sale-aware), stock, image URL and link, e.g. for a price-match agent. Name lookup works like the availability API (exact first, then Meilisearch partial matches).

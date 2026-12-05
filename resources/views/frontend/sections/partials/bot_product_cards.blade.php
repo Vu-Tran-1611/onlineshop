@@ -25,7 +25,7 @@
             <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
                 class="relative flex h-36 w-36 flex-none items-center justify-center overflow-hidden rounded-lg bg-slate-50 sm:h-56 sm:w-56">
                 <img src="{{ asset($pickedPhoto['image'] ?? $p->thumb_image) }}" alt="{{ $p->name }}" loading="lazy" data-bot-card-image
-                    class="h-full w-full object-contain transition-transform duration-300 hover:scale-105">
+                    class="h-full w-full object-cover transition-transform duration-300 hover:scale-105">
                 @if ($type)
                     <span class="absolute left-2 top-2 rounded-full bg-sky-600 px-3 py-1 text-xs text-white shadow">{{ $type }}</span>
                 @endif

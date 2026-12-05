@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Ai\CatalogFilterController;
 use App\Http\Controllers\Api\Ai\CartController;
 use App\Http\Controllers\Api\Ai\CartTokenController;
 use App\Http\Controllers\Api\Ai\ProductDetailsController;
+use App\Http\Controllers\Api\Ai\ProductRestockController;
 
 /*
 |--------------------------------------------------------------------------
@@ -28,6 +29,7 @@ Route::prefix('ai/products')->group(function () {
     Route::match(['GET', 'POST'], '/search', [ProductSearchController::class, 'search']);
     Route::match(['GET', 'POST'], '/availability', [ProductAvailabilityController::class, 'show']);
     Route::match(['GET', 'POST'], '/details', [ProductDetailsController::class, 'show']);
+    Route::match(['GET', 'POST'], '/restock', [ProductRestockController::class, 'show']);
 });
 
 Route::get('ai/catalog/filters', [CatalogFilterController::class, 'index']);
