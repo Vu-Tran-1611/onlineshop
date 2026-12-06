@@ -6,8 +6,8 @@
 return [
     'questions' => [
         // Vu: Product Search + Store Policy agents in one question (meaning-based search and the contact email)
-        'v1' => "My niece's birthday is next weekend, and she's obsessed with cute, cuddly characters she can hug at night, "
-            . "so it should be something big, not a small keychain. She's also a big fan of the Toy Story movies. "
-            . 'What could I get her, and what is the best email to contact if I have questions about the item?',
+        'v1' => "My nephew's birthday is next weekend, and he loves playing on his PlayStation. "
+            . "His favorite character is Kratos, but I forgot the name of that game. "
+            . 'What could I get him, and what is the best email to contact if I have questions about the item?',
     ],
 ];
