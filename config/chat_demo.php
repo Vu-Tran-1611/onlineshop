@@ -2,7 +2,7 @@
 
 // Prepared questions for the class presentation demo.
 // Typing a code (e.g. "v1") as the whole chat message replaces it with the question; the presenter then presses Enter.
-// Codes are the presenter's first initial + the question's order; "0" codes are set-up steps (log in, search).
+// Codes are the presenter's first initial + the question's order; "b0" logs in, and search bar codes find the product first.
 return [
     'questions' => [
         // Vu: Product Search + Store Policy agents in one question (meaning-based search and the contact email)
@@ -15,13 +15,18 @@ return [
             . 'Can you add 2 Apple magnetic battery packs to my cart? Afterward, show me the cart and its total price.',
         'b2' => 'Actually, never mind. I only need 1. Remove 1 Apple magnetic battery pack from the cart.',
 
-        // Arjun: Inventory agent (after the a0 search)
-        'a1' => 'When will the Apple iPhone 16 Pro Max Smartphone be restocked?',
+        // Arjun: Inventory agent (search the product first with the same code in the search bar)
+        'a1' => "I’m planning a party and need 150 Nike Summer Cotton T-Shirts. Do you have enough in stock for my order? "
+            . "If not, how many do you currently have, and what’s the price per shirt?",
+        'a2' => "I need 10 bags of Takis Fuego Rolled Tortilla Chips for an event, but I’m not sure if you have enough. "
+            . 'How many are available right now? If there aren’t enough, when is the next shipment expected, '
+            . 'how many units are coming, and will that shipment be enough to fulfill my order?',
     ],
 
     // Navbar search shortcuts; their search results are cached too
     'searches' => [
-        'a0' => 'iPhone 16',
+        'a1' => 'Nike Summer Cotton T-Shirt',
+        'a2' => 'Takis Fuego Rolled Tortilla Chips',
     ],
 
     // Log-in page shortcuts; credentials come from .env so they stay out of git
