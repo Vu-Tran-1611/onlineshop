@@ -141,8 +141,9 @@
     </style>
 @endpush
 
+{{-- Hide the vendor chat button for now --}}
 <div
-        class="open-chat-pannel text-md fixed bottom-6 right-6 px-8 py-2 rounded-full text-white
+        class="open-chat-pannel hidden text-md fixed bottom-6 right-6 px-8 py-2 rounded-full text-white
     cursor-pointer transition-all duration-300 hover:scale-105 bg-slate-900 hover:bg-slate-800 border border-slate-600 shadow-2xl z-[10001]">
     <div class="flex items-center space-x-2">
         <i class="fa-regular fa-comment text-xl"></i>

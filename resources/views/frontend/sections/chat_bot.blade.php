@@ -1,4 +1,4 @@
-<section id="bot-chat-widget" class="fixed bottom-24 right-6 z-[10002]" aria-label="AI shopping assistant">
+<section id="bot-chat-widget" class="fixed bottom-6 right-6 z-[10002]" aria-label="AI shopping assistant">
     <button
         id="bot-chat-launcher"
         type="button"
