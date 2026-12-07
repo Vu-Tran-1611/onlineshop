@@ -75,6 +75,10 @@ The assistant can also manage the shopper's cart ("show my cart", "add the secon
 
 **Demo codes for presentations:** typing a code such as `v1` as the whole chat message replaces it with a prepared question from `config/chat_demo.php`, and the presenter just presses Enter. Codes are the presenter's first initial plus the question's order (e.g. `a1`, `b2`); add a teammate's questions there. Up to 9 per person, because `v1` expands as soon as it is typed.
 
+Set-up codes end in `0`: `a0` in the navbar search bar becomes "iPhone 16" (`searches`), and `b0` in the log-in email field fills in a demo account (`logins`, read from `CHAT_DEMO_B0_EMAIL` and `CHAT_DEMO_B0_PASSWORD` in `.env`).
+
+Demo answers are cached by `App\Services\Chat\DemoAnswerCache`. The first live AI answer to each demo question is saved forever, and later sends replay it after a short pause (`cached_reply_delay_ms`) without calling the AI. An answer that used the cart is replayed only when the shopper's cart looks exactly like it did when it was saved, and the replay makes the same cart change (a waiting add shows its Confirm button again). Otherwise the AI runs live as usual. Demo searches save their Meilisearch result ids the same way. Run `php artisan chat-demo:forget` to save fresh answers, e.g. after changing a question.
+
 Stock questions about a specific product ("is the iPhone 16 Pro Max in stock?", "when will it be back?") are answered by the Inventory Agent. The AI service returns those products as `stock_product_ids`, and their chat cards show a colored stock line from `ProductRestockService::stockLabels()` (the same `partials/stock-label` pill as the product page): "120 in stock", "Only 4 left · more arriving Dec 18, 2026" (10 or fewer), or "Out of stock · back Jan 20, 2027" / "no restock scheduled". The ids are saved with the message, so the line stays when the chat history is redrawn.
 
 ### AI Product Search API

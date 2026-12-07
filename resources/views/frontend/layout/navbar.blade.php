@@ -303,6 +303,13 @@
     <script>
         $(document).ready(function() {
 
+            // Replace a demo code (e.g. "a0") typed in the search bar with its search
+            const demoSearches = @json(config('chat_demo.searches', []));
+            $('input[name="keyword"]').on('input', function() {
+                const keyword = demoSearches[this.value.trim().toLowerCase()];
+                if (keyword) this.value = keyword;
+            });
+
             const topBanners = @json($topBanners);
             const numberOfBanners = topBanners.length;
             let bannerIdex = 0;

@@ -11,6 +11,7 @@ use App\Services\Ai\ProductRestockService;
 use App\Services\Ai\ProductSearchService;
 use App\Services\Chat\ChatCartService;
 use App\Services\Chat\ChatMemoryService;
+use App\Services\Chat\DemoAnswerCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -30,6 +31,7 @@ class BotChatController extends Controller
         private readonly ProductSearchService $productSearch,
         private readonly ChatCartService $chatCart,
         private readonly ProductRestockService $restocks,
+        private readonly DemoAnswerCache $demoAnswers,
     ) {
     }
 
@@ -54,55 +56,59 @@ class BotChatController extends Controller
         $cartToken = $this->chatCart->createToken($user);
 
         try {
-            $response = Http::timeout(100)
-                ->acceptJson()
-                // Query parameter kept for ML service versions without history support
-                ->withQueryParameters(['questions' => $validated['message']])
-                ->post($endpoint, array_filter([
-                    'message' => $validated['message'],
-                    'history' => $this->memory->historyForAi($conversation),
-                    'cart_token' => $cartToken?->plainTextToken,
-                ]));
+            // Replay a saved answer to a demo question, or ask the AI
+            $data = $this->demoAnswers->replay($validated['message'], $user);
+            if ($data !== null) {
+                usleep(config('chat_demo.cached_reply_delay_ms', 0) * 1000);
+            } else {
+                $cartBefore = $this->demoAnswers->isDemoQuestion($validated['message']) ? $this->demoAnswers->cartSnapshot($user) : null;
+                $response = Http::timeout(100)
+                    ->acceptJson()
+                    // Query parameter kept for ML service versions without history support
+                    ->withQueryParameters(['questions' => $validated['message']])
+                    ->post($endpoint, array_filter([
+                        'message' => $validated['message'],
+                        'history' => $this->memory->historyForAi($conversation),
+                        'cart_token' => $cartToken?->plainTextToken,
+                    ]));
 
-            if ($response->successful()) {
-                $answer = $this->memory->stripNotes((string) $response->json('response', ''));
-                $products = $this->loadProducts($response->json('products', []));
-                // Products the inventory agent answered about show a stock line
-                $stockIds = array_map('intval', (array) $response->json('stock_product_ids', []));
-                $badgeCategories = $this->loadBadgeCategories('name', $response->json('narrow_categories', []));
-                $cart = [
-                    'items' => $this->chatCart->items($user, $response->json('cart_item_ids', [])),
-                    'pending' => $this->chatCart->pendingFromAi($user, $response->json('pending_action')),
-                    'login' => (bool) $response->json('login_required', false),
-                ];
-                // Send a guest back to this page after they log in
-                if ($cart['login'] && !$user) {
-                    $request->session()->put('url.intended', url()->previous());
+                if (!$response->successful()) {
+                    return response()->json([
+                        'message' => 'Bot service returned an error.',
+                        'details' => $response->json() ?? $response->body(),
+                    ], $response->status());
                 }
-
-                $this->memory->append($conversationId, Auth::id(), $conversation, [
-                    $this->message('user', $validated['message']),
-                    $this->message('assistant', $answer, $products, $badgeCategories, $cart, $stockIds),
-                ]);
-                $this->queueConversationCookie($conversationId);
-
-                return response()->json(array_merge([
-                    'answer' => $answer,
-                    'answer_html' => $this->renderAnswer($answer),
-                    'products_html' => $this->renderProducts($products, $this->addToConfirm($cart['pending'], isLast: true), $stockIds),
-                    'badges_html' => $this->renderBadges($badgeCategories),
-                ], $this->cartReply($cart, isLast: true), $this->cartChange($user, (bool) $response->json('cart_changed'))));
+                $data = (array) $response->json();
+                $this->demoAnswers->record($validated['message'], $user, $cartBefore, $data);
             }
 
-            $details = $response->json();
-            if ($details === null) {
-                $details = $response->body();
+            $answer = $this->memory->stripNotes((string) ($data['response'] ?? ''));
+            $products = $this->loadProducts($data['products'] ?? []);
+            // Products the inventory agent answered about show a stock line
+            $stockIds = array_map('intval', (array) ($data['stock_product_ids'] ?? []));
+            $badgeCategories = $this->loadBadgeCategories('name', $data['narrow_categories'] ?? []);
+            $cart = [
+                'items' => $this->chatCart->items($user, $data['cart_item_ids'] ?? []),
+                'pending' => $this->chatCart->pendingFromAi($user, $data['pending_action'] ?? null),
+                'login' => (bool) ($data['login_required'] ?? false),
+            ];
+            // Send a guest back to this page after they log in
+            if ($cart['login'] && !$user) {
+                $request->session()->put('url.intended', url()->previous());
             }
 
-            return response()->json([
-                'message' => 'Bot service returned an error.',
-                'details' => $details,
-            ], $response->status());
+            $this->memory->append($conversationId, Auth::id(), $conversation, [
+                $this->message('user', $validated['message']),
+                $this->message('assistant', $answer, $products, $badgeCategories, $cart, $stockIds),
+            ]);
+            $this->queueConversationCookie($conversationId);
+
+            return response()->json(array_merge([
+                'answer' => $answer,
+                'answer_html' => $this->renderAnswer($answer),
+                'products_html' => $this->renderProducts($products, $this->addToConfirm($cart['pending'], isLast: true), $stockIds),
+                'badges_html' => $this->renderBadges($badgeCategories),
+            ], $this->cartReply($cart, isLast: true), $this->cartChange($user, (bool) ($data['cart_changed'] ?? false))));
         } catch (Throwable $e) {
             return response()->json([
                 'message' => 'Bot service is temporarily unavailable.',

@@ -109,6 +109,16 @@
                 $(".error-show").remove()
                 history.replaceState({}, '', id);
             });
+
+            // Fill the log-in form when a demo code (e.g. "b0") is typed in the email field
+            const demoLogins = @json(collect(config('chat_demo.logins', []))->filter(fn ($login) => $login['email'] && $login['password']));
+            $('.sign-in input[name="email"]').on('input', function() {
+                const login = demoLogins[this.value.trim().toLowerCase()];
+                if (login) {
+                    this.value = login.email;
+                    $('.sign-in input[name="password"]').val(login.password);
+                }
+            });
         });
     </script>
 </body>
