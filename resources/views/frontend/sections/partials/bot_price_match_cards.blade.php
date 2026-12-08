@@ -5,6 +5,10 @@
     $product = $match->product;
     $approved = $match->status === \App\Models\PriceMatch::APPROVED;
     $ourPhoto = asset($product->thumb_image);
+    // Split a long store title like "Apple iPad (10th Generation): with A14 chip, ..." into a name and details
+    [$theirName, $theirDetails] = array_pad(explode(': ', $match->competitor_title, 2), 2, null);
+    $theirDescription = $match->competitor_description ?: $theirDetails;
+    $ourText = descriptionText($product->short_description);
 @endphp
 
 <section class="flex flex-col gap-3" aria-label="Price match">
@@ -19,7 +23,6 @@
             <div class="flex flex-1 flex-col gap-1 p-3">
                 <p class="line-clamp-2 font-semibold leading-snug text-slate-800">{{ $product->name }}</p>
                 <p class="text-xs text-slate-500">New</p>
-                @php($ourText = descriptionText($product->short_description))
                 @if ($ourText !== '')
                     <p class="line-clamp-3 text-sm text-slate-600">{{ $ourText }}</p>
                 @endif
@@ -44,10 +47,10 @@
                 <span class="{{ $match->competitor_image_url ? 'hidden' : '' }} absolute bottom-1 left-1 rounded bg-white/90 px-1.5 text-[11px] text-slate-500">Photo from our store</span>
             </div>
             <div class="flex flex-1 flex-col gap-1 p-3">
-                <p class="line-clamp-2 font-semibold leading-snug text-slate-800">{{ $match->competitor_title }}</p>
+                <p class="line-clamp-2 font-semibold leading-snug text-slate-800">{{ $theirName }}</p>
                 <p class="text-xs capitalize text-slate-500">{{ $match->competitor_condition ?: 'Condition not listed' }}</p>
-                @if ($match->competitor_description)
-                    <p class="line-clamp-3 text-sm text-slate-600">{{ $match->competitor_description }}</p>
+                @if ($theirDescription)
+                    <p class="line-clamp-3 text-sm text-slate-600">{{ $theirDescription }}</p>
                 @endif
                 <span class="mt-auto text-2xl font-bold text-slate-700">{{ $money($match->competitor_price) }}</span>
             </div>

@@ -3,7 +3,7 @@
     <style>
         /* Line up the header and every item row: product, original, discount, quantity, subtotal, action */
         .cart-grid {
-            grid-template-columns: minmax(0, 1fr) 8rem 9rem 10rem 7rem 8rem;
+            grid-template-columns: minmax(0, 1fr) 9rem 9rem 11rem 8rem 8rem;
         }
     </style>
 @endpush
@@ -38,10 +38,10 @@
                     <li>
                         <input type="checkbox" data-select="all" data-total = "{{ $totalQuantity }}" /> &emsp;Product
                     </li>
-                    <li>Original Price</li>
-                    <li>Discount Price</li>
-                    <li>Quantity</li>
-                    <li>Sub Total</li>
+                    <li class="text-center">Original Price</li>
+                    <li class="text-center">Discount Price</li>
+                    <li class="text-center">Quantity</li>
+                    <li class="text-center">Sub Total</li>
                     <li class="text-center">Action</li>
                 </ul>
 
@@ -75,7 +75,7 @@
                                             class="vendor-{{ $vendor['id'] }} vendor-item"
                                             data-id="{{ $cartItem->id }}" />
                                         <a href="{{ route('product', ['product' => $product->slug]) }}" class="flex-none">
-                                            <img width="100" src="{{ asset($cartItem->imagePath()) }}" alt="{{ $product->name }}" />
+                                            <img width="140" src="{{ asset($cartItem->imagePath()) }}" alt="{{ $product->name }}" />
                                         </a>
                                         <div class="min-w-0">
                                             <a href="{{ route('product', ['product' => $product->slug]) }}"
@@ -89,11 +89,11 @@
                                     </div>
 
                                     {{-- Original price; it is the unit price when nothing is discounted --}}
-                                    <span class="{{ $isDiscounted ? 'text-slate-400 line-through' : '' }}">$@if ($isDiscounted){{ $originalPrice }}@else<span
+                                    <span class="text-center {{ $isDiscounted ? 'text-slate-400 line-through' : '' }}">$@if ($isDiscounted){{ $originalPrice }}@else<span
                                             class="price-quotation-{{ $cartItem->id }}">{{ $unitPrice }}</span>@endif</span>
 
                                     {{-- Discount price: a sale or an approved price match --}}
-                                    <div class="flex flex-col items-start gap-1">
+                                    <div class="flex flex-col items-center gap-1">
                                         @if ($isDiscounted)
                                             <span class="font-semibold text-emerald-700">$<span
                                                     class="price-quotation-{{ $cartItem->id }}">{{ $unitPrice }}</span></span>
@@ -105,7 +105,7 @@
                                         @endif
                                     </div>
 
-                                    <div class="flex">
+                                    <div class="flex justify-center">
                                         <p data-id="{{ $cartItem->id }}"
                                             class="decrease decrease-{{ $cartItem->id }} cursor-pointer border-2 border-slate-200 py-1 px-3">
                                             -</p>
@@ -118,9 +118,9 @@
                                             class="increase increase-{{ $cartItem->id }} cursor-pointer border-2 border-slate-200 py-1 px-3">
                                             +</p>
                                     </div>
-                                    <span class="font-semibold text-sky-600">$<span
+                                    <span class="text-center font-semibold text-sky-600">$<span
                                             class="price-sum price-sum-{{ $cartItem->id }}">{{ $cartItem->lineTotal() }}</span></span>
-                                    <button class="remove remove-{{ $cartItem->id }} mx-auto rounded-lg bg-rose-600 px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-rose-700"
+                                    <button class="remove remove-{{ $cartItem->id }} mx-auto rounded-lg bg-rose-800 px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-rose-900"
                                         data-url="{{ route('user.cart.delete', $cartItem->id) }}">
                                         <i class="fa-solid fa-trash-can"></i> Delete
                                     </button>
@@ -317,6 +317,11 @@
                                     const checkboxAll = $(
                                         "input[type ='checkbox'][data-select ='all']");
                                     $(checkboxAll).data("total", response.total);
+                                    // Show the empty-cart page once the last item is gone
+                                    if (response.total == 0) {
+                                        window.location.reload();
+                                        return;
+                                    }
                                     hidden();
                                     checkOnItem();
                                 }

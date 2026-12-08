@@ -8,7 +8,8 @@
     <ul class="flex flex-col gap-3">
         @foreach ($items as $item)
             @php($url = route('product', ['product' => $item->product->slug]))
-            <li class="flex gap-4 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+            {{-- Center the text block beside the photo --}}
+            <li class="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
                 <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
                     class="flex h-32 w-32 flex-none items-center justify-center overflow-hidden rounded-lg bg-slate-50 sm:h-40 sm:w-40">
                     <img src="{{ asset($item->imagePath()) }}" alt="{{ $item->product->name }}" loading="lazy"
@@ -28,7 +29,7 @@
                     @if ($shortText !== '')
                         <p class="mt-1 line-clamp-2 text-sm text-slate-600">{{ $shortText }}</p>
                     @endif
-                    <p class="mt-auto pt-2 text-sm text-slate-600">
+                    <p class="mt-2 text-sm text-slate-600">
                         {{ $item->quantity }} × {{ $money($item->unitPrice()) }}
                         = <span class="text-base font-bold text-orange-700">{{ $money($item->lineTotal()) }}</span>
                     </p>

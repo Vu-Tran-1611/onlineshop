@@ -101,6 +101,12 @@ class PriceMatchService
         return $this->active[$userId][$productId] ?? null;
     }
 
+    // Return the shopper's unused, unexpired price match for a product, or null
+    public function activeMatch(?int $userId, int $productId): ?PriceMatch
+    {
+        return $userId ? PriceMatch::active()->where('user_id', $userId)->where('product_id', $productId)->latest()->first() : null;
+    }
+
     // Mark the matches used by an order, so each approved price covers one order
     public function markUsed(User $user, Collection $items, Order $order): void
     {

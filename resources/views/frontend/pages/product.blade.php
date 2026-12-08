@@ -78,8 +78,19 @@
                 <div class="gap-16">
                     {!! $product->short_description !!}
                 </div>
+                @php
+                    // The shopper's approved price match for this product, if any
+                    $priceMatch = app(\App\Services\PriceMatchService::class)->activeMatch(auth()->id(), $product->id);
+                @endphp
                 <div class="flex items-center gap-4 p-5 rounded-xl  text-3xl text-sky-700">
-                    @if (checkSale($product))
+                    @if ($priceMatch)
+                        {{-- The shopper's approved price match replaces the price in the cart --}}
+                        <span class="text-gray-400 text-2xl line-through">
+                            ${{ checkSale($product) ? $product->offer_price : $product->price }}
+                        </span>
+                        <span class="font-bold text-emerald-700">${{ $priceMatch->approved_price }}</span>
+                        <span class="text-xs font-bold text-white bg-emerald-700 px-3 py-1 rounded-full shadow">Price matched</span>
+                    @elseif (checkSale($product))
                         {{-- Original Price (crossed out) --}}
                         <span class="text-gray-400 text-2xl line-through">
                             ${{ $product->price }}
@@ -101,6 +112,14 @@
                         </span>
                     @endif
                 </div>
+
+                @if ($priceMatch)
+                    <p class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-900">
+                        <i class="fa-solid fa-circle-check text-emerald-700"></i>
+                        We matched {{ $priceMatch->retailer }}'s price for you. Add it to your cart and place your order by
+                        <b>{{ app(\App\Services\PriceMatchService::class)->deadline($priceMatch) }}</b> to get it.
+                    </p>
+                @endif
 
                 {{-- Stock status with the next delivery --}}
                 <div>
