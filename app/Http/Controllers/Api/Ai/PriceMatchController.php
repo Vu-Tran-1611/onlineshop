@@ -23,11 +23,13 @@ class PriceMatchController extends Controller
             return response()->json(['success' => false, 'message' => 'Only shoppers can request a price match.'], 403);
         }
 
-        $product = Product::find($request->validated('product_id'));
+        // Only the fields that passed PriceMatchRequest's rules
+        $data = $request->validated();
+        $product = Product::find($data['product_id']);
         if (!$product) {
             return response()->json(['success' => false, 'message' => 'Product not found.'], 404);
         }
 
-        return response()->json(['success' => true] + $this->priceMatches->decide($user, $product, $request->validated()));
+        return response()->json(['success' => true] + $this->priceMatches->decide($user, $product, $data));
     }
 }

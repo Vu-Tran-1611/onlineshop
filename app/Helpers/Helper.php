@@ -100,11 +100,12 @@ function getReceivers(): array
 
 function getUserOrderAddress()
 {
+    $addresses = UserAddresses::where('user_id', auth()->id());
+    // Use the address picked at checkout, if it is still the user's
     $addr = session()->get('user_delivery_address');
-    if ($addr) return $addr;
-    // If address not set in session, get the default address
-    $addr =  UserAddresses::where('user_id', auth()->user()->id)->where('is_default', 1)->first();
-    return $addr->id;
+    if ($addr && (clone $addresses)->whereKey($addr)->exists()) return $addr;
+    // Otherwise the default address, or any saved one; null when the user has none
+    return (clone $addresses)->orderByDesc('is_default')->value('id');
 }
 
 // Chat -------------------------------------

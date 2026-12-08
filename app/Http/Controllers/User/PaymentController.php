@@ -116,6 +116,11 @@ class PaymentController extends Controller
     //  Stripe Payment
     public function makePayment(Request $request)
     {
+        // An order needs a delivery address
+        if (!getUserOrderAddress()) {
+            return redirect()->route('user.address.index')
+                ->withErrors(['address' => 'Please add a delivery address before checking out.']);
+        }
 
         if ($request->payment_method == 'cash') return self::store(0, 'cash');
 

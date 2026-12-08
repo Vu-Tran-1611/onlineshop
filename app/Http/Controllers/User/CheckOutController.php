@@ -24,11 +24,13 @@ class CheckOutController extends Controller
         $items = $this->cart->selectedItems($user);
         $subtotal = $this->cart->subtotal($items);
         $coupon = $this->coupons->current($user);
-        $address = UserAddresses::where([
-            ["user_id", Auth::user()->id],
-            ["is_default", true],
-        ])->first();
         $addresses = UserAddresses::where('user_id', Auth::user()->id)->get();
+        // Use the default address, or any saved one; ask for one when there is none
+        $address = $addresses->firstWhere('is_default', true) ?? $addresses->first();
+        if (!$address) {
+            return redirect()->route('user.address.index')
+                ->withErrors(['address' => 'Please add a delivery address before checking out.']);
+        }
         return view("frontend.pages.check-out", [
             'items' => $items,
             'vendors' => $this->cart->vendors($items),
