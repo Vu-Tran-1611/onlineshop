@@ -10,8 +10,8 @@
 <section class="flex flex-col gap-3" aria-label="Price match">
     <div class="grid grid-cols-2 gap-3">
         {{-- Our item --}}
-        <article class="flex flex-col overflow-hidden rounded-xl border-2 border-sky-600 bg-white shadow-sm">
-            <span class="bg-sky-600 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">Our store</span>
+        <article class="flex flex-col overflow-hidden rounded-xl border-2 border-sky-900 bg-white shadow-sm">
+            <span class="bg-sky-900 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">Our store · {{ config('app.name') }}</span>
             <a href="{{ route('product', ['product' => $product->slug]) }}" target="_blank" rel="noopener noreferrer"
                 class="flex h-40 items-center justify-center bg-slate-50 p-2">
                 <img src="{{ $ourPhoto }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-contain">
@@ -19,6 +19,10 @@
             <div class="flex flex-1 flex-col gap-1 p-3">
                 <p class="line-clamp-2 font-semibold leading-snug text-slate-800">{{ $product->name }}</p>
                 <p class="text-xs text-slate-500">New</p>
+                @php($ourText = descriptionText($product->short_description))
+                @if ($ourText !== '')
+                    <p class="line-clamp-3 text-sm text-slate-600">{{ $ourText }}</p>
+                @endif
                 <div class="mt-auto flex flex-wrap items-baseline gap-x-2">
                     @if ($approved)
                         <span class="text-2xl font-bold text-emerald-700">{{ $money($match->approved_price) }}</span>
@@ -42,6 +46,9 @@
             <div class="flex flex-1 flex-col gap-1 p-3">
                 <p class="line-clamp-2 font-semibold leading-snug text-slate-800">{{ $match->competitor_title }}</p>
                 <p class="text-xs capitalize text-slate-500">{{ $match->competitor_condition ?: 'Condition not listed' }}</p>
+                @if ($match->competitor_description)
+                    <p class="line-clamp-3 text-sm text-slate-600">{{ $match->competitor_description }}</p>
+                @endif
                 <span class="mt-auto text-2xl font-bold text-slate-700">{{ $money($match->competitor_price) }}</span>
             </div>
         </article>
@@ -54,7 +61,8 @@
             <p class="flex-1">
                 Price matched to <b>{{ $money($match->approved_price) }}</b>.
                 @if ($match->isActive())
-                    Place your order by <b>{{ app(\App\Services\PriceMatchService::class)->deadline($match) }}</b> to get it.
+                    Add it to your cart and place your order by <b>{{ app(\App\Services\PriceMatchService::class)->deadline($match) }}</b>
+                    to get this price; after that it goes back to <b>{{ $money($match->store_price) }}</b>.
                 @elseif ($match->order_id)
                     Used on an order.
                 @else

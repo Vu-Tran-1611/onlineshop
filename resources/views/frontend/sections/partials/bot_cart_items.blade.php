@@ -10,7 +10,7 @@
             @php($url = route('product', ['product' => $item->product->slug]))
             <li class="flex gap-4 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
                 <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
-                    class="flex h-24 w-24 flex-none items-center justify-center overflow-hidden rounded-lg bg-slate-50">
+                    class="flex h-32 w-32 flex-none items-center justify-center overflow-hidden rounded-lg bg-slate-50 sm:h-40 sm:w-40">
                     <img src="{{ asset($item->imagePath()) }}" alt="{{ $item->product->name }}" loading="lazy"
                         class="h-full w-full object-contain">
                 </a>
@@ -32,10 +32,21 @@
                         {{ $item->quantity }} × {{ $money($item->unitPrice()) }}
                         = <span class="text-base font-bold text-orange-700">{{ $money($item->lineTotal()) }}</span>
                     </p>
+                    @if ($item->matchedPrice() !== null)
+                        <span class="mt-1 w-fit rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">Price matched</span>
+                    @endif
                 </div>
             </li>
         @endforeach
     </ul>
+
+    @if (!$summary)
+        {{-- Only some rows are shown (e.g. after an add): still offer the cart --}}
+        <div class="flex justify-end">
+            <a href="{{ route('user.cart') }}"
+                class="rounded-lg bg-sky-700 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-sky-800">Go to cart</a>
+        </div>
+    @endif
 
     @if ($summary)
         <div class="flex items-center justify-between rounded-xl bg-slate-100 px-4 py-3 text-sm">

@@ -30,7 +30,7 @@ class PriceMatchService
         $current = PriceMatch::active()->where('user_id', $user->id)->where('product_id', $product->id)->latest()->first();
         if ($current) {
             return $this->reply('approved', 'already_matched', sprintf(
-                'You already have a matched price of %s for this item. Place your order by %s to get it.',
+                'You already have a matched price of **%s** for this item. Add it to your cart and place your order by **%s** to get it.',
                 $this->money($current->approved_price), $this->deadline($current)
             ), $current);
         }
@@ -53,12 +53,12 @@ class PriceMatchService
                 => ['retailer_not_accepted', "We only match prices from major US retailers, and this listing isn't from one of them."],
             $notNew !== null => ['not_new', "The {$retailer} listing is {$notNew}, not new, so we can't match it."],
             $price >= $storePrice => ['not_lower', sprintf(
-                'Our price (%s) is already the same as or lower than %s (%s), so there is nothing to match.',
+                'Our price (**%s**) is already the same as or lower than %s (**%s**), so there is nothing to match.',
                 $this->money($storePrice), $retailer, $this->money($price)
             )],
             $gap > $rules['max_gap_percent'] => ['gap_too_large', sprintf(
-                "%s's price is %s%% lower than ours. We match gaps up to %d%%, because bigger gaps usually mean a different or used item.",
-                $retailer, $gap, $rules['max_gap_percent']
+                "%s's price (**%s**) is **%s%%** lower than ours (**%s**). We match gaps up to **%d%%**, because bigger gaps usually mean a different or used item.",
+                $retailer, $this->money($price), $gap, $this->money($storePrice), $rules['max_gap_percent']
             )],
             default => [null, null],
         };
@@ -72,6 +72,7 @@ class PriceMatchService
             'retailer' => $retailer,
             'retailer_url' => $competitor['retailer_url'],
             'competitor_title' => $competitor['title'],
+            'competitor_description' => $competitor['description'] ?? null,
             'competitor_condition' => $competitor['condition'] ?? null,
             'competitor_image_url' => $competitor['image_url'] ?? null,
             'status' => $reason ? PriceMatch::REFUSED : PriceMatch::APPROVED,
@@ -83,9 +84,11 @@ class PriceMatchService
         return $reason
             ? $this->reply('refused', $reason, $message, $match)
             : $this->reply('approved', 'matched', sprintf(
-                '%s sells the same new item for %s, which is within our %d%% price-match limit, so we matched it. '
-                . 'To get this price, place your order by %s (within %d hours).',
-                $retailer, $this->money($price), $rules['max_gap_percent'], $this->deadline($match), $rules['valid_hours']
+                '%s sells the same new item for **%s**, which is within our %d%% price-match limit, so we matched it. '
+                . 'To get this price, add the item to your cart and place your order by **%s** (within %d hours). '
+                . 'After that, the price goes back to **%s**.',
+                $retailer, $this->money($price), $rules['max_gap_percent'], $this->deadline($match), $rules['valid_hours'],
+                $this->money($storePrice)
             ), $match);
     }
 

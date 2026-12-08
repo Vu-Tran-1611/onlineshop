@@ -14,8 +14,8 @@ return [
     // One approved match per product per shopper in this many days
     'cooldown_days' => 30,
 
-    // Price-match requests a shopper can make per day
-    'daily_requests' => 3,
+    // Price-match requests a shopper can make per day (raise PRICE_MATCH_DAILY_REQUESTS for testing)
+    'daily_requests' => (int) env('PRICE_MATCH_DAILY_REQUESTS', 3),
 
     // Retailers we match, by website domain
     'retailers' => [

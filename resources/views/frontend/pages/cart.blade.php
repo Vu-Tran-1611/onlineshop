@@ -1,4 +1,12 @@
 @extends('frontend.layout.mastercart')
+@push('styles')
+    <style>
+        /* Line up the header and every item row: product, original, discount, quantity, subtotal, action */
+        .cart-grid {
+            grid-template-columns: minmax(0, 1fr) 8rem 9rem 10rem 7rem 8rem;
+        }
+    </style>
+@endpush
 @section('content')
     {{-- Order --}}
     <div class ="py-8 relative min-h-screen">
@@ -25,16 +33,16 @@
             </a>
             <div class="bg-white py-3 px-5 rounded-lg shadow-md mb-5">
 
-                <ul class="flex justify-between">
-
-                    <li class="w-[45%]">
+                {{-- Same columns as the item rows --}}
+                <ul class="cart-grid grid items-center gap-4 font-semibold text-slate-800">
+                    <li>
                         <input type="checkbox" data-select="all" data-total = "{{ $totalQuantity }}" /> &emsp;Product
                     </li>
-                    <li>Price Quotation</li>
-                    <li>Quantity </li>
+                    <li>Original Price</li>
+                    <li>Discount Price</li>
+                    <li>Quantity</li>
                     <li>Sub Total</li>
-                    <li>Action</li>
-
+                    <li class="text-center">Action</li>
                 </ul>
 
             </div>
@@ -51,54 +59,71 @@
                                 $product = $cartItem->product;
                             @endphp
                             @if ($product->shop_profile_id == $vendor['id'])
-                                <div class="my-5 flex justify-between items-center pb-3 border-b border-slate-200">
-                                    <div class="w-[50%] flex items-center gap-10">
-                                        <span class="w-[15%] flex items-center">
-
-                                            <input type="checkbox" data-select="item"
-                                                data-quantity="{{ $cartItem->quantity }}"
-                                                data-vendorid ="{{ $vendor['id'] }}"
-                                                class="vendor-{{ $vendor['id'] }} vendor-item"
-                                                data-id="{{ $cartItem->id }}" />
-
-                                            &emsp;
-                                            <img width="100"
-                                                src="{{ asset($cartItem->imagePath()) }}" /></span>
-                                        <b class="flex-1">{{ $product->name }}</b>
-                                        <div class="flex-1">
+                                @php
+                                    // Regular price with the chosen options; the unit price may be lower (sale or price match)
+                                    $originalPrice = (float) $product->price + (float) $cartItem->variantItems()->sum('price');
+                                    $unitPrice = $cartItem->unitPrice();
+                                    $isMatched = $cartItem->matchedPrice() !== null;
+                                    $isDiscounted = $unitPrice < $originalPrice;
+                                @endphp
+                                {{-- Delete stays a direct child of the row: the remove script hides its parent --}}
+                                <div class="cart-grid my-5 grid items-center gap-4 pb-3 border-b border-slate-200">
+                                    <div class="flex min-w-0 items-center gap-4">
+                                        <input type="checkbox" data-select="item"
+                                            data-quantity="{{ $cartItem->quantity }}"
+                                            data-vendorid ="{{ $vendor['id'] }}"
+                                            class="vendor-{{ $vendor['id'] }} vendor-item"
+                                            data-id="{{ $cartItem->id }}" />
+                                        <a href="{{ route('product', ['product' => $product->slug]) }}" class="flex-none">
+                                            <img width="100" src="{{ asset($cartItem->imagePath()) }}" alt="{{ $product->name }}" />
+                                        </a>
+                                        <div class="min-w-0">
+                                            <a href="{{ route('product', ['product' => $product->slug]) }}"
+                                                class="font-bold text-slate-800 hover:text-sky-700 hover:underline">{{ $product->name }}</a>
                                             @foreach ($cartItem->variants() as $variantName => $itemName)
-                                                <span class="capitalize">
-                                                    <b>{{ str_replace('_', ' ', $variantName) }}</b>:&emsp;{{ $itemName }}
-                                                </span>
-                                                </br />
+                                                <p class="text-sm capitalize text-slate-600">
+                                                    <b>{{ str_replace('_', ' ', $variantName) }}</b>: {{ $itemName }}
+                                                </p>
                                             @endforeach
                                         </div>
                                     </div>
 
-                                    <span>$<span
-                                            class="price-quotation-{{ $cartItem->id }}">{{ $cartItem->unitPrice() }}</span>
-                                        @if ($cartItem->matchedPrice() !== null)
-                                            <span class="ml-1 whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">Price matched</span>
+                                    {{-- Original price; it is the unit price when nothing is discounted --}}
+                                    <span class="{{ $isDiscounted ? 'text-slate-400 line-through' : '' }}">$@if ($isDiscounted){{ $originalPrice }}@else<span
+                                            class="price-quotation-{{ $cartItem->id }}">{{ $unitPrice }}</span>@endif</span>
+
+                                    {{-- Discount price: a sale or an approved price match --}}
+                                    <div class="flex flex-col items-start gap-1">
+                                        @if ($isDiscounted)
+                                            <span class="font-semibold text-emerald-700">$<span
+                                                    class="price-quotation-{{ $cartItem->id }}">{{ $unitPrice }}</span></span>
+                                            <span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold {{ $isMatched ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-orange-800' }}">
+                                                {{ $isMatched ? 'Price matched' : 'On sale' }}
+                                            </span>
+                                        @else
+                                            <span class="text-slate-400">—</span>
                                         @endif
-                                    </span>
+                                    </div>
+
                                     <div class="flex">
                                         <p data-id="{{ $cartItem->id }}"
                                             class="decrease decrease-{{ $cartItem->id }} cursor-pointer border-2 border-slate-200 py-1 px-3">
                                             -</p>
                                         <input data-id="{{ $cartItem->id }}" data-max="{{ $product->qty }}"
                                             value="{{ $cartItem->quantity }}" type="text"
-                                            class="quantity quantity-{{ $cartItem->id }} text-center w-[80px] border-x-0 border-y-2 border-slate-200 focus:ring-0 focus:border-slate-200"
+                                            class="quantity quantity-{{ $cartItem->id }} text-center w-[60px] border-x-0 border-y-2 border-slate-200 focus:ring-0 focus:border-slate-200"
                                             oninput="this.value = this.value.replace(/[^0-9]/g, '')" />
 
                                         <p data-id="{{ $cartItem->id }}" data-max="{{ $product->qty }}"
                                             class="increase increase-{{ $cartItem->id }} cursor-pointer border-2 border-slate-200 py-1 px-3">
                                             +</p>
                                     </div>
-                                    <span class="text-sky-600">$<span
+                                    <span class="font-semibold text-sky-600">$<span
                                             class="price-sum price-sum-{{ $cartItem->id }}">{{ $cartItem->lineTotal() }}</span></span>
-                                    <button class="text-red-500 remove remove-{{ $cartItem->id }}"
-                                        data-url="{{ route('user.cart.delete', $cartItem->id) }}">Delete</button
-                                        class="text-red-500">
+                                    <button class="remove remove-{{ $cartItem->id }} mx-auto rounded-lg bg-rose-600 px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-rose-700"
+                                        data-url="{{ route('user.cart.delete', $cartItem->id) }}">
+                                        <i class="fa-solid fa-trash-can"></i> Delete
+                                    </button>
                                 </div>
                             @endif
                         @endforeach

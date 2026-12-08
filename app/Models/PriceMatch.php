@@ -19,6 +19,7 @@ class PriceMatch extends Model
         'retailer',
         'retailer_url',
         'competitor_title',
+        'competitor_description',
         'competitor_condition',
         'competitor_image_url',
         'status',

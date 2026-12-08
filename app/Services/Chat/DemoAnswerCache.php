@@ -51,7 +51,8 @@ class DemoAnswerCache
         }
 
         $cartItemIds = array_map('intval', (array) ($data['cart_item_ids'] ?? []));
-        $touchesCart = !empty($data['cart_changed']) || $cartItemIds || $pendingType;
+        // Any answer from the cart agent depends on the cart, even one that found it empty
+        $touchesCart = !empty($data['cart_checked']) || !empty($data['cart_changed']) || $cartItemIds || $pendingType;
         $shownKeys = CartItem::whereIn('id', $cartItemIds)->get()
             ->sortBy(fn (CartItem $item) => array_search($item->id, $cartItemIds))
             ->map(fn (CartItem $item) => $this->itemKey($item))
