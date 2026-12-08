@@ -10,6 +10,7 @@ use App\Models\OrderProduct;
 use Carbon\Carbon;
 use App\Services\CartService;
 use App\Services\CouponService;
+use App\Services\PriceMatchService;
 use App\Services\StockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,6 +22,7 @@ class PaymentController extends Controller
     public function __construct(
         private readonly CartService $cart,
         private readonly CouponService $coupons,
+        private readonly PriceMatchService $priceMatches,
         private readonly StockService $stock,
     ) {
     }
@@ -94,6 +96,8 @@ class PaymentController extends Controller
                 "qty" => $item->quantity,
             ]);
         };
+        // Each approved price match covers one order
+        $this->priceMatches->markUsed($user, $items, $order);
 
         return $order;
     }

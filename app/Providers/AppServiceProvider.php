@@ -13,6 +13,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // One instance per request, so product cards share one restock query
         $this->app->scoped(\App\Services\Ai\ProductRestockService::class);
+        $this->app->scoped(\App\Services\PriceMatchService::class);
     }
 
     /**

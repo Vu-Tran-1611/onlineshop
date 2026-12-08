@@ -39,12 +39,14 @@ class DemoAnswerCache
             ->all();
     }
 
-    // Save a live AI answer to a demo question. Skip a log-in request and a waiting remove (it names cart rows);
-    // a waiting add names only the product, so its Confirm button can be shown again.
+    // Save a live AI answer to a demo question. Skip a log-in request, a waiting remove (it names cart rows)
+    // and a price match (each one is a new store decision); a waiting add names only the product, so its
+    // Confirm button can be shown again.
     public function record(string $message, ?User $user, ?array $cartBefore, array $data): void
     {
         $pendingType = $data['pending_action']['type'] ?? null;
-        if (!$this->isDemoQuestion($message) || !empty($data['login_required']) || ($pendingType && $pendingType !== 'add')) {
+        if (!$this->isDemoQuestion($message) || !empty($data['login_required']) || !empty($data['price_match_id'])
+            || ($pendingType && $pendingType !== 'add')) {
             return;
         }
 

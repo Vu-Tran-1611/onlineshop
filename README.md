@@ -111,6 +111,20 @@ AI agents use the cart through Sanctum tokens that only allow cart actions and e
 | PATCH | `/api/ai/cart/items/{cart_item_id}` | Set an item to an exact `quantity` (1-100) |
 | DELETE | `/api/ai/cart/items/{cart_item_id}` | Remove an item, or lower it with `quantity` |
 
+### Price Match (AI Price Match API)
+
+`POST /api/ai/price-match` takes the evidence the ML Price Match Agent found (`product_id`, `retailer_url`, `title`, `price`, optional `condition`, `image_url`) with the shopper's per-message cart token (`auth:sanctum` + `abilities:cart`, 20 requests per minute). **The store decides, not the AI**: `PriceMatchService` checks the rules in `config/price_match.php` and saves every decision in the `price_matches` table:
+
+| Rule | Default |
+|---|---|
+| Biggest gap matched | 15% of our price (`max_gap_percent`) |
+| Competitor item | new only; "renewed", "refurbished", "used", "open box", "pre-owned" are refused |
+| Retailers | an accepted list of major US retailers, by domain |
+| Approved price | the competitor's price, for 24 hours and one order (`valid_hours`) |
+| Limits | one approved match per product per 30 days (`cooldown_days`), 3 requests a day (`daily_requests`) |
+
+The reply has `status` (approved/refused), `reason` (e.g. `matched`, `already_matched`, `gap_too_large`, `not_new`, `retailer_not_accepted`, `not_lower`, `out_of_stock`, `recently_matched`, `too_many_requests`), a `message` for the shopper with the reason (and the order deadline in Eastern time when approved), and `price_match_id`. An approved price applies automatically: `CartItem::unitPrice()` uses it, so the cart, checkout, Stripe and the order all charge it, and the cart page shows a "Price matched" badge. Placing an order fills `order_id`, so it covers one order. In the chat, `partials/bot_price_match_cards` shows our item and the retailer's item side by side (the retailer's photo, or ours labeled "Photo from our store"; no retailer link), the decision, and **Add to cart** (adds 1, reusing the chat Confirm flow) or **Go to cart** when the item is already in the cart. Price-match answers are never cached as demo answers, because each one is a new store decision.
+
 ## 4. Tech Stack
 
 - Backend: Laravel, PHP

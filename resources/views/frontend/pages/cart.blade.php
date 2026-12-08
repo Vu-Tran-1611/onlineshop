@@ -76,7 +76,11 @@
                                     </div>
 
                                     <span>$<span
-                                            class="price-quotation-{{ $cartItem->id }}">{{ $cartItem->unitPrice() }}</span></span>
+                                            class="price-quotation-{{ $cartItem->id }}">{{ $cartItem->unitPrice() }}</span>
+                                        @if ($cartItem->matchedPrice() !== null)
+                                            <span class="ml-1 whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">Price matched</span>
+                                        @endif
+                                    </span>
                                     <div class="flex">
                                         <p data-id="{{ $cartItem->id }}"
                                             class="decrease decrease-{{ $cartItem->id }} cursor-pointer border-2 border-slate-200 py-1 px-3">
@@ -372,8 +376,9 @@
                 }
 
                 $(".quantity-" + id).val(qty);
-                const priceQuotation = parseInt($(".price-quotation-" + id).html());
-                $(".price-sum-" + id).html(qty * priceQuotation);
+                // Keep cents, e.g. a matched price of $128.44
+                const priceQuotation = parseFloat($(".price-quotation-" + id).html());
+                $(".price-sum-" + id).html(Math.round(qty * priceQuotation * 100) / 100);
                 return qty;
             }
             // Quantity item handle  ---------------------------

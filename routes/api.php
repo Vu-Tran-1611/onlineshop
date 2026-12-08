@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Ai\CartController;
 use App\Http\Controllers\Api\Ai\CartTokenController;
 use App\Http\Controllers\Api\Ai\ProductDetailsController;
 use App\Http\Controllers\Api\Ai\ProductRestockController;
+use App\Http\Controllers\Api\Ai\PriceMatchController;
 
 /*
 |--------------------------------------------------------------------------
@@ -35,6 +36,10 @@ Route::prefix('ai/products')->group(function () {
 Route::get('ai/catalog/filters', [CatalogFilterController::class, 'index']);
 
 Route::post('ai/cart/token', [CartTokenController::class, 'store'])->middleware('throttle:5,1');
+
+// Uses the same per-message shopper token as the cart agent
+Route::post('ai/price-match', [PriceMatchController::class, 'store'])
+    ->middleware(['auth:sanctum', 'abilities:cart', 'throttle:20,1']);
 
 Route::prefix('ai/cart')->middleware(['auth:sanctum', 'abilities:cart'])->group(function () {
     Route::get('/', [CartController::class, 'index']);
