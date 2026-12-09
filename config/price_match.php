@@ -3,7 +3,7 @@
 // Store rules for price matching; the AI only gathers the evidence, these rules decide
 return [
     // Biggest gap the store matches, in percent of our price (bigger gaps usually mean a different or used item)
-    'max_gap_percent' => 15,
+    'max_gap_percent' => 20,
 
     // How long an approved price lasts; it covers one order
     'valid_hours' => 24,

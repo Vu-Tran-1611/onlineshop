@@ -117,7 +117,7 @@ AI agents use the cart through Sanctum tokens that only allow cart actions and e
 
 | Rule | Default |
 |---|---|
-| Biggest gap matched | 15% of our price (`max_gap_percent`) |
+| Biggest gap matched | 20% of our price (`max_gap_percent`) |
 | Competitor item | new only; "renewed", "refurbished", "used", "open box", "pre-owned" are refused |
 | Retailers | an accepted list of major US retailers, by domain |
 | Approved price | the competitor's price, for 24 hours and one order (`valid_hours`) |
