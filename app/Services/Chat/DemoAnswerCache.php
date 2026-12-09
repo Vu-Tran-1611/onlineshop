@@ -3,9 +3,11 @@
 namespace App\Services\Chat;
 
 use App\Models\CartItem;
+use App\Models\PriceMatch;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\CartService;
+use App\Services\PriceMatchService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -16,8 +18,10 @@ class DemoAnswerCache
 {
     private const PREFIX = 'chat_demo:';
 
-    public function __construct(private readonly CartService $cart)
-    {
+    public function __construct(
+        private readonly CartService $cart,
+        private readonly PriceMatchService $priceMatches,
+    ) {
     }
 
     // Check whether a message is one of the demo questions
@@ -70,6 +74,11 @@ class DemoAnswerCache
     // Return a saved answer in the AI response format, after making its cart change; null runs the AI instead
     public function replay(string $message, ?User $user): ?array
     {
+        $evidence = config('chat_demo.price_matches.' . $this->codeFor($message));
+        if ($evidence) {
+            return $this->replayPriceMatch($evidence, $user);
+        }
+
         $saved = $this->isDemoQuestion($message) ? Cache::get($this->answerKey($message)) : null;
         if (!$saved) {
             return null;
@@ -109,6 +118,29 @@ class DemoAnswerCache
                 ->map(fn ($keyword) => self::PREFIX . 'search:' . sha1(mb_strtolower(trim($keyword)))));
 
         return $keys->filter(fn ($key) => Cache::forget($key))->count();
+    }
+
+    // Send a pinned competitor listing to the store's rules, like the Price Match Agent would; null for a guest,
+    // so the AI asks them to log in. The shopper's earlier matches for the product are cleared so the demo starts fresh.
+    private function replayPriceMatch(array $evidence, ?User $user): ?array
+    {
+        $product = $user ? Product::find($evidence['product_id']) : null;
+        if (!$product) {
+            return null;
+        }
+
+        PriceMatch::where('user_id', $user->id)->where('product_id', $product->id)->delete();
+        $decision = $this->priceMatches->decide($user, $product, $evidence);
+
+        return ['response' => $decision['message'], 'price_match_id' => $decision['price_match_id']];
+    }
+
+    // Return the demo code of a question, e.g. "j1", or null
+    private function codeFor(string $message): ?string
+    {
+        $code = array_search(trim($message), array_map('trim', config('chat_demo.questions', [])), true);
+
+        return $code === false ? null : $code;
     }
 
     // Change the cart from one snapshot to another; return whether anything changed
