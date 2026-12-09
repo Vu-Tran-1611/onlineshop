@@ -9,6 +9,10 @@
     [$theirName, $theirDetails] = array_pad(explode(': ', $match->competitor_title, 2), 2, null);
     $theirDescription = $match->competitor_description ?: $theirDetails;
     $ourText = descriptionText($product->short_description);
+    $priceMatches = app(\App\Services\PriceMatchService::class);
+    // Usable: unused, not expired and still below our price today
+    $usable = $approved && $priceMatches->usable($match);
+    $priceDropped = $approved && $match->isActive() && !$usable;
 @endphp
 
 <section class="flex flex-col gap-3" aria-label="Price match">
@@ -27,11 +31,11 @@
                     <p class="line-clamp-3 text-sm text-slate-600">{{ $ourText }}</p>
                 @endif
                 <div class="mt-auto flex flex-wrap items-baseline gap-x-2">
-                    @if ($approved)
+                    @if ($usable)
                         <span class="text-2xl font-bold text-emerald-700">{{ $money($match->approved_price) }}</span>
-                        <span class="text-sm font-semibold text-gray-400 line-through">{{ $money($match->store_price) }}</span>
+                        <span class="text-sm font-semibold text-gray-400 line-through">{{ $money($priceMatches->currentPrice($product)) }}</span>
                     @else
-                        <span class="text-2xl font-bold text-orange-700">{{ $money($match->store_price) }}</span>
+                        <span class="text-2xl font-bold text-orange-700">{{ $money($priceDropped ? $priceMatches->currentPrice($product) : $match->store_price) }}</span>
                     @endif
                 </div>
             </div>
@@ -63,16 +67,18 @@
             <i class="fa-solid fa-circle-check text-lg text-emerald-700" aria-hidden="true"></i>
             <p class="flex-1">
                 Price matched to <b>{{ $money($match->approved_price) }}</b>.
-                @if ($match->isActive())
-                    Add it to your cart and place your order by <b>{{ app(\App\Services\PriceMatchService::class)->deadline($match) }}</b>
-                    to get this price; after that it goes back to <b>{{ $money($match->store_price) }}</b>.
+                @if ($usable)
+                    Add it to your cart and place your order by <b>{{ $priceMatches->deadline($match) }}</b>
+                    to get this price; after that it goes back to <b>{{ $money($priceMatches->currentPrice($product)) }}</b>.
+                @elseif ($priceDropped)
+                    Our price has since dropped to <b>{{ $money($priceMatches->currentPrice($product)) }}</b>, so you get the lower price anyway.
                 @elseif ($match->order_id)
                     Used on an order.
                 @else
                     This price has expired.
                 @endif
             </p>
-            @if ($match->isActive())
+            @if ($usable)
                 @if ($addActionId)
                     <button type="button" data-bot-confirm="confirm" data-action-id="{{ $addActionId }}"
                         class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">

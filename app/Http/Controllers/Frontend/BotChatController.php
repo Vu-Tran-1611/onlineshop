@@ -401,7 +401,7 @@ class BotChatController extends Controller
     private function priceMatchAdd(?User $user, ?PriceMatch $match): ?array
     {
         $product = $match?->product;
-        if (!$user || !$match?->isActive() || !$product
+        if (!$user || !$match || !app(\App\Services\PriceMatchService::class)->usable($match) || !$product
             || CartItem::where('user_id', $user->id)->where('product_id', $product->id)->exists()
             || $product->productVariants()->where('status', 1)->exists()) {
             return null;

@@ -17,7 +17,7 @@ class PriceMatchService
     // Check the evidence the AI found and save the decision; return what the shopper is told
     public function decide(User $user, Product $product, array $competitor): array
     {
-        $storePrice = (float) (checkSale($product) ? $product->offer_price : $product->price);
+        $storePrice = $this->currentPrice($product);
         $retailer = $this->retailerName($competitor['retailer_url']) ?? ($competitor['retailer'] ?? 'That store');
         $price = round((float) $competitor['price'], 2);
         $rules = config('price_match');
@@ -27,7 +27,7 @@ class PriceMatchService
         }
 
         // An unused approved match is still good: show it again instead of making a new one
-        $current = PriceMatch::active()->where('user_id', $user->id)->where('product_id', $product->id)->latest()->first();
+        $current = $this->activeMatch($user->id, $product->id);
         if ($current) {
             return $this->reply('approved', 'already_matched', sprintf(
                 'You already have a matched price of **%s** for this item. Add it to your cart and place your order by **%s** to get it.',
@@ -46,9 +46,6 @@ class PriceMatchService
         $notNew = $this->notNewWord(($competitor['condition'] ?? '') . ' ' . $competitor['title']);
         [$reason, $message] = match (true) {
             $product->qty <= 0 => ['out_of_stock', "This item is out of stock, so we can't price match it right now."],
-            PriceMatch::where('user_id', $user->id)->where('product_id', $product->id)
-                ->where('status', PriceMatch::APPROVED)->where('created_at', '>=', now()->subDays($rules['cooldown_days']))->exists()
-                => ['recently_matched', sprintf("This item already had a price match in the last %d days, so we can't match it again yet.", $rules['cooldown_days'])],
             $this->retailerName($competitor['retailer_url']) === null
                 => ['retailer_not_accepted', "We only match prices from major US retailers, and this listing isn't from one of them."],
             $notNew !== null => ['not_new', "The {$retailer} listing is {$notNew}, not new, so we can't match it."],
@@ -60,6 +57,9 @@ class PriceMatchService
                 "%s's price (**%s**) is **%s%%** lower than ours (**%s**). We match gaps up to **%d%%**, because bigger gaps usually mean a different or used item.",
                 $retailer, $this->money($price), $gap, $this->money($storePrice), $rules['max_gap_percent']
             )],
+            PriceMatch::where('user_id', $user->id)->where('product_id', $product->id)
+                ->where('status', PriceMatch::APPROVED)->where('created_at', '>=', now()->subDays($rules['cooldown_days']))->exists()
+                => ['recently_matched', sprintf("This item already had a price match in the last %d days, so we can't match it again yet.", $rules['cooldown_days'])],
             default => [null, null],
         };
 
@@ -95,16 +95,37 @@ class PriceMatchService
     // Return the shopper's matched price for a product, or null
     public function matchedPrice(int $userId, int $productId): ?float
     {
-        $this->active[$userId] ??= PriceMatch::active()->where('user_id', $userId)
-            ->orderBy('id')->pluck('approved_price', 'product_id')->map(fn ($price) => (float) $price)->all();
+        $this->active[$userId] ??= PriceMatch::active()->with('product')->where('user_id', $userId)->orderBy('id')->get()
+            ->filter(fn (PriceMatch $match) => $this->stillLower($match))
+            ->mapWithKeys(fn (PriceMatch $match) => [$match->product_id => (float) $match->approved_price])->all();
 
         return $this->active[$userId][$productId] ?? null;
     }
 
-    // Return the shopper's unused, unexpired price match for a product, or null
+    // Return the shopper's unused, unexpired price match for a product that is still below our price, or null
     public function activeMatch(?int $userId, int $productId): ?PriceMatch
     {
-        return $userId ? PriceMatch::active()->where('user_id', $userId)->where('product_id', $productId)->latest()->first() : null;
+        $match = $userId ? PriceMatch::active()->with('product')->where('user_id', $userId)->where('product_id', $productId)->latest()->first() : null;
+
+        return $match && $this->stillLower($match) ? $match : null;
+    }
+
+    // Return the price customers pay today (the sale price during a sale)
+    public function currentPrice(Product $product): float
+    {
+        return (float) (checkSale($product) ? $product->offer_price : $product->price);
+    }
+
+    // Check an approved match can still be used: unused, not expired, and below our price today
+    public function usable(PriceMatch $match): bool
+    {
+        return $match->isActive() && $this->stillLower($match);
+    }
+
+    // Check an approved price is still below our price; a later price drop makes the match pointless
+    private function stillLower(PriceMatch $match): bool
+    {
+        return $match->product && (float) $match->approved_price < $this->currentPrice($match->product);
     }
 
     // Mark the matches used by an order, so each approved price covers one order
