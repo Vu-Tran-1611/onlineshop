@@ -9,7 +9,7 @@ use App\Models\Product;
 use App\Services\Ai\ProductAvailabilityService;
 use Illuminate\Http\JsonResponse;
 
-// Return product details (brand, category, prices, image) by id or name, e.g. for a price-match agent
+// Return product details (brand, category, prices, image) by id or name
 class ProductDetailsController extends Controller
 {
     public function __construct(private readonly ProductAvailabilityService $availabilityService)

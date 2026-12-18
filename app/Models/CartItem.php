@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\PriceMatchService;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -67,16 +66,9 @@ class CartItem extends Model
     public function unitPrice(): float
     {
         $product = $this->product;
-        // An approved price match replaces the product price for one order
-        $base = $this->matchedPrice() ?? (checkSale($product) ? $product->offer_price : $product->price);
+        $base = checkSale($product) ? $product->offer_price : $product->price;
 
         return (float) $base + (float) $this->variantItems()->sum('price');
-    }
-
-    // Return the shopper's approved price-match price for this product, or null
-    public function matchedPrice(): ?float
-    {
-        return app(PriceMatchService::class)->matchedPrice($this->user_id, $this->product_id);
     }
 
     public function lineTotal(): float

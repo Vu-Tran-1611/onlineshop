@@ -11,7 +11,6 @@ use App\Models\FlashSellItem;
 use App\Models\Product;
 use App\Models\ShopProfile;
 use App\Models\Slider;
-use App\Services\Chat\DemoAnswerCache;
 use App\Models\SubCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -310,10 +309,8 @@ class HomeController extends Controller
         // Use the search index for keywords when it is configured
         $searchIndex = app(ProductSearchIndex::class);
         // Lower meaning weight than the chatbot: people type product words here
-        // Demo searches reuse their saved results
         $matchedIds = ($keyword !== "" && $searchIndex->enabled())
-            ? app(DemoAnswerCache::class)->searchIds($keyword, fn () => $searchIndex->ids(
-                $keyword, semanticRatio: self::SEARCH_SEMANTIC_RATIO, scoreThreshold: self::SEARCH_SCORE_THRESHOLD))
+            ? $searchIndex->ids($keyword, semanticRatio: self::SEARCH_SEMANTIC_RATIO, scoreThreshold: self::SEARCH_SCORE_THRESHOLD)
             : null;
 
         // Limit a product query to the keyword matches

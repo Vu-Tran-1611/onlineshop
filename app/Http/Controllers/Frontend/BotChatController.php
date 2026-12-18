@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
-use App\Models\CartItem;
 use App\Models\Category;
-use App\Models\PriceMatch;
 use App\Models\Product;
 use App\Models\SubCategory;
 use App\Models\User;
@@ -13,7 +11,6 @@ use App\Services\Ai\ProductRestockService;
 use App\Services\Ai\ProductSearchService;
 use App\Services\Chat\ChatCartService;
 use App\Services\Chat\ChatMemoryService;
-use App\Services\Chat\DemoAnswerCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -33,7 +30,6 @@ class BotChatController extends Controller
         private readonly ProductSearchService $productSearch,
         private readonly ChatCartService $chatCart,
         private readonly ProductRestockService $restocks,
-        private readonly DemoAnswerCache $demoAnswers,
     ) {
     }
 
@@ -58,31 +54,23 @@ class BotChatController extends Controller
         $cartToken = $this->chatCart->createToken($user);
 
         try {
-            // Replay a saved answer to a demo question, or ask the AI
-            $data = $this->demoAnswers->replay($validated['message'], $user);
-            if ($data !== null) {
-                usleep(config('chat_demo.cached_reply_delay_ms', 0) * 1000);
-            } else {
-                $cartBefore = $this->demoAnswers->isDemoQuestion($validated['message']) ? $this->demoAnswers->cartSnapshot($user) : null;
-                $response = Http::timeout(100)
-                    ->acceptJson()
-                    // Query parameter kept for ML service versions without history support
-                    ->withQueryParameters(['questions' => $validated['message']])
-                    ->post($endpoint, array_filter([
-                        'message' => $validated['message'],
-                        'history' => $this->memory->historyForAi($conversation),
-                        'cart_token' => $cartToken?->plainTextToken,
-                    ]));
+            $response = Http::timeout(100)
+                ->acceptJson()
+                // Query parameter kept for ML service versions without history support
+                ->withQueryParameters(['questions' => $validated['message']])
+                ->post($endpoint, array_filter([
+                    'message' => $validated['message'],
+                    'history' => $this->memory->historyForAi($conversation),
+                    'cart_token' => $cartToken?->plainTextToken,
+                ]));
 
-                if (!$response->successful()) {
-                    return response()->json([
-                        'message' => 'Bot service returned an error.',
-                        'details' => $response->json() ?? $response->body(),
-                    ], $response->status());
-                }
-                $data = (array) $response->json();
-                $this->demoAnswers->record($validated['message'], $user, $cartBefore, $data);
+            if (!$response->successful()) {
+                return response()->json([
+                    'message' => 'Bot service returned an error.',
+                    'details' => $response->json() ?? $response->body(),
+                ], $response->status());
             }
+            $data = (array) $response->json();
 
             $answer = $this->memory->stripNotes((string) ($data['response'] ?? ''));
             $products = $this->loadProducts($data['products'] ?? []);
@@ -94,9 +82,6 @@ class BotChatController extends Controller
                 'pending' => $this->chatCart->pendingFromAi($user, $data['pending_action'] ?? null),
                 'login' => (bool) ($data['login_required'] ?? false),
             ];
-            // A price match the store decided; an approved one offers Add to cart
-            $priceMatch = $this->loadPriceMatch($user, $data['price_match_id'] ?? null);
-            $cart['pending'] ??= $this->priceMatchAdd($user, $priceMatch);
             // Send a guest back to this page after they log in
             if ($cart['login'] && !$user) {
                 $request->session()->put('url.intended', url()->previous());
@@ -104,15 +89,14 @@ class BotChatController extends Controller
 
             $this->memory->append($conversationId, Auth::id(), $conversation, [
                 $this->message('user', $validated['message']),
-                $this->message('assistant', $answer, $products, $badgeCategories, $cart, $stockIds, $priceMatch),
+                $this->message('assistant', $answer, $products, $badgeCategories, $cart, $stockIds),
             ]);
             $this->queueConversationCookie($conversationId);
 
             return response()->json(array_merge([
                 'answer' => $answer,
                 'answer_html' => $this->renderAnswer($answer),
-                'products_html' => $this->renderPriceMatch($user, $priceMatch, $cart['pending'])
-                    . $this->renderProducts($products, $this->addToConfirm($cart['pending'], isLast: true), $stockIds),
+                'products_html' => $this->renderProducts($products, $this->addToConfirm($cart['pending'], isLast: true), $stockIds),
                 'badges_html' => $this->renderBadges($badgeCategories),
             ], $this->cartReply($cart, isLast: true), $this->cartChange($user, (bool) ($data['cart_changed'] ?? false))));
         } catch (Throwable $e) {
@@ -147,9 +131,7 @@ class BotChatController extends Controller
                 'role' => $message['role'],
                 'content' => $message['content'],
                 'answer_html' => $message['role'] === 'assistant' ? $this->renderAnswer($message['content']) : null,
-                'products_html' => $this->renderPriceMatch(Auth::user(), $this->loadPriceMatch(Auth::user(), $message['price_match_id'] ?? null),
-                    $index === $lastIndex ? $cart['pending'] : null)
-                    . $this->renderProducts($products, $this->addToConfirm($cart['pending'], $index === $lastIndex),
+                'products_html' => $this->renderProducts($products, $this->addToConfirm($cart['pending'], $index === $lastIndex),
                     $message['stock_product_ids'] ?? []),
                 'badges_html' => $this->renderBadges($badgeCategories),
             ], $this->cartReply($cart, isLast: $index === $lastIndex));
@@ -295,8 +277,7 @@ class BotChatController extends Controller
         ?Collection $products = null,
         ?Collection $badgeCategories = null,
         array $cart = [],
-        array $stockProductIds = [],
-        ?PriceMatch $priceMatch = null
+        array $stockProductIds = []
     ): array {
         $products ??= collect();
         $badgeCategories ??= collect();
@@ -307,7 +288,6 @@ class BotChatController extends Controller
             'content' => $content,
             'product_ids' => $products->pluck('id')->all(),
             'stock_product_ids' => $stockProductIds,
-            'price_match_id' => $priceMatch?->id,
             // Short list so follow-ups like "the second one" can be understood
             'products_note' => $products->values()->map(fn (Product $product, int $i) => sprintf(
                 '%d. %s $%s (id %d)',
@@ -387,41 +367,6 @@ class BotChatController extends Controller
         $stock = $this->restocks->stockLabels($products->whereIn('id', $stockIds));
 
         return view('frontend.sections.partials.bot_product_cards', compact('products', 'confirm', 'stock'))->render();
-    }
-
-    // Load a price match of this shopper, or null
-    private function loadPriceMatch(?User $user, mixed $id): ?PriceMatch
-    {
-        return $user && is_numeric($id)
-            ? PriceMatch::with('product')->where('user_id', $user->id)->find((int) $id)
-            : null;
-    }
-
-    // Offer an add of 1 for an approved match, unless the item is already in the cart or needs options picked
-    private function priceMatchAdd(?User $user, ?PriceMatch $match): ?array
-    {
-        $product = $match?->product;
-        if (!$user || !$match || !app(\App\Services\PriceMatchService::class)->usable($match) || !$product
-            || CartItem::where('user_id', $user->id)->where('product_id', $product->id)->exists()
-            || $product->productVariants()->where('status', 1)->exists()) {
-            return null;
-        }
-
-        return ['id' => (string) Str::uuid(), 'type' => 'add', 'product_id' => $product->id, 'quantity' => 1,
-            'variants' => [], 'summary' => "Add 1 {$product->name} at the matched price"];
-    }
-
-    // Render our item and the competitor's side by side with the store's decision, or nothing
-    private function renderPriceMatch(?User $user, ?PriceMatch $match, ?array $pending): string
-    {
-        if (!$match || !$match->product) {
-            return '';
-        }
-        $addActionId = ($pending['type'] ?? null) === 'add' && ($pending['product_id'] ?? null) === $match->product_id
-            ? $pending['id'] : null;
-        $inCart = $user && CartItem::where('user_id', $user->id)->where('product_id', $match->product_id)->exists();
-
-        return view('frontend.sections.partials.bot_price_match_cards', compact('match', 'addActionId', 'inCart'))->render();
     }
 
     // Render subcategory badges, or nothing when there are none

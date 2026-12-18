@@ -73,14 +73,6 @@ For a whole category with no details ("do you have clothes?", "cosmetics"), the 
 
 The assistant can also manage the shopper's cart ("show my cart", "add the second one", "remove the hoodie"). For each chat message from a logged-in shopper, `ChatCartService` creates a cart-only Sanctum token that lasts 5 minutes, sends it to the AI service, and deletes it once the answer arrives; guests get a "Log in" button instead. Cart rows are shown as cart cards (variants, quantity, line total, subtotal) and the navbar cart count updates. When a change needs the shopper's OK (an interpreted request, a partial name, several rows, or emptying the cart), the answer shows Confirm/Cancel buttons: a click calls `POST /bot-chat/confirm`, which carries out the saved action in Laravel (no AI call). A pending action is valid only for the very next message, and typing "yes" also confirms it. Logging in starts a new chat (`App\Listeners\ResetChatOnLogin`).
 
-**Demo codes for presentations:** typing a code such as `v1` as the whole chat message replaces it with a prepared question from `config/chat_demo.php`, and the presenter just presses Enter. Codes are the presenter's first initial plus the question's order (e.g. `a1`, `b2`); add a teammate's questions there. Up to 9 per person, because `v1` expands as soon as it is typed.
-
-Codes also work in two other places: `a1`/`a2` in the navbar search bar become the product of Arjun's matching question (`searches`), and `b0` in the log-in email field fills in a demo account (`logins`, read from `CHAT_DEMO_B0_EMAIL` and `CHAT_DEMO_B0_PASSWORD` in `.env`).
-
-Demo answers are cached by `App\Services\Chat\DemoAnswerCache`. The first live AI answer to each demo question is saved forever, and later sends replay it after a short pause (`cached_reply_delay_ms`) without calling the AI. An answer that used the cart is replayed only when the shopper's cart looks exactly like it did when it was saved, and the replay makes the same cart change (a waiting add shows its Confirm button again). Otherwise the AI runs live as usual. Demo searches save their Meilisearch result ids the same way. Run `php artisan chat-demo:forget` to save fresh answers, e.g. after changing a question.
-
-Price-match demo codes (`j1`, `j3`) are pinned instead: `price_matches` in `config/chat_demo.php` holds the competitor listing found earlier with Tavily, which can find a different listing on each search. Replaying the code skips the AI and Tavily and sends that listing to `PriceMatchService::decide()`, so the store's rules, the deadline and the cards are real. The shopper's earlier price matches for that product are deleted first, so a rehearsal never turns the demo into "already matched".
-
 Stock questions about a specific product ("is the iPhone 16 Pro Max in stock?", "when will it be back?") are answered by the Inventory Agent. The AI service returns those products as `stock_product_ids`, and their chat cards show a colored stock line from `ProductRestockService::stockLabels()` (the same `partials/stock-label` pill as the product page): "120 in stock", "Only 4 left · more arriving Dec 18, 2026" (10 or fewer), or "Out of stock · back Jan 20, 2027" / "no restock scheduled". The ids are saved with the message, so the line stays when the chat history is redrawn.
 
 ### AI Product Search API
@@ -97,7 +89,7 @@ A REST endpoint (`/api/ai/products/search`) allows the AI assistant to query pro
 
 ### AI Product Details API
 
-`/api/ai/products/details?product_id=...` or `?name=...` returns a product's full name, brand, category, SKU, prices (sale-aware), stock, image URL and link, e.g. for a price-match agent. Name lookup works like the availability API (exact first, then Meilisearch partial matches).
+`/api/ai/products/details?product_id=...` or `?name=...` returns a product's full name, brand, category, SKU, prices (sale-aware), stock, image URL and link. Name lookup works like the availability API (exact first, then Meilisearch partial matches).
 
 ### Cart (database) and AI Cart API
 
@@ -112,20 +104,6 @@ AI agents use the cart through Sanctum tokens that only allow cart actions and e
 | POST | `/api/ai/cart/items` | Add by `product_id` or `name`, with `quantity` and `variants` |
 | PATCH | `/api/ai/cart/items/{cart_item_id}` | Set an item to an exact `quantity` (1-100) |
 | DELETE | `/api/ai/cart/items/{cart_item_id}` | Remove an item, or lower it with `quantity` |
-
-### Price Match (AI Price Match API)
-
-`POST /api/ai/price-match` takes the evidence the ML Price Match Agent found (`product_id`, `retailer_url`, `title`, `price`, optional `condition`, `description`, `image_url`) with the shopper's per-message cart token (`auth:sanctum` + `abilities:cart`, 20 requests per minute). **The store decides, not the AI**: `PriceMatchService` checks the rules in `config/price_match.php` and saves every decision in the `price_matches` table:
-
-| Rule | Default |
-|---|---|
-| Biggest gap matched | 20% of our price (`max_gap_percent`) |
-| Competitor item | new only; "renewed", "refurbished", "used", "open box", "pre-owned" are refused |
-| Retailers | an accepted list of major US retailers, by domain |
-| Approved price | the competitor's price, for 24 hours and one order (`valid_hours`) |
-| Limits | one approved match per product per 30 days (`cooldown_days`), 3 requests a day (`daily_requests`, set `PRICE_MATCH_DAILY_REQUESTS` to raise it for testing) |
-
-The reply has `status` (approved/refused), `reason` (e.g. `matched`, `already_matched`, `gap_too_large`, `not_new`, `retailer_not_accepted`, `not_lower`, `out_of_stock`, `recently_matched`, `too_many_requests`), a `message` for the shopper with the reason (and the order deadline in Eastern time when approved), and `price_match_id`. An approved price applies automatically: `CartItem::unitPrice()` uses it, so the cart, checkout, Stripe and the order all charge it, and the cart page shows a "Price matched" badge. Placing an order fills `order_id`, so it covers one order. In the chat, `partials/bot_price_match_cards` shows our item and the retailer's item side by side (the retailer's photo, or ours labeled "Photo from our store"; no retailer link), the decision, and **Add to cart** (adds 1, reusing the chat Confirm flow) or **Go to cart** when the item is already in the cart. Price-match answers are never cached as demo answers, because each one is a new store decision.
 
 ## 4. Tech Stack
 

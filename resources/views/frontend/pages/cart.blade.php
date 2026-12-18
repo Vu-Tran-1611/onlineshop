@@ -60,10 +60,9 @@
                             @endphp
                             @if ($product->shop_profile_id == $vendor['id'])
                                 @php
-                                    // Regular price with the chosen options; the unit price may be lower (sale or price match)
+                                    // Regular price with the chosen options; the unit price is lower during a sale
                                     $originalPrice = (float) $product->price + (float) $cartItem->variantItems()->sum('price');
                                     $unitPrice = $cartItem->unitPrice();
-                                    $isMatched = $cartItem->matchedPrice() !== null;
                                     $isDiscounted = $unitPrice < $originalPrice;
                                 @endphp
                                 {{-- Delete stays a direct child of the row: the remove script hides its parent --}}
@@ -92,14 +91,12 @@
                                     <span class="text-center {{ $isDiscounted ? 'text-slate-400 line-through' : '' }}">$@if ($isDiscounted){{ $originalPrice }}@else<span
                                             class="price-quotation-{{ $cartItem->id }}">{{ $unitPrice }}</span>@endif</span>
 
-                                    {{-- Discount price: a sale or an approved price match --}}
+                                    {{-- Discount price during a sale --}}
                                     <div class="flex flex-col items-center gap-1">
                                         @if ($isDiscounted)
                                             <span class="font-semibold text-emerald-700">$<span
                                                     class="price-quotation-{{ $cartItem->id }}">{{ $unitPrice }}</span></span>
-                                            <span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold {{ $isMatched ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-orange-800' }}">
-                                                {{ $isMatched ? 'Price matched' : 'On sale' }}
-                                            </span>
+                                            <span class="whitespace-nowrap rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-800">On sale</span>
                                         @else
                                             <span class="text-slate-400">—</span>
                                         @endif

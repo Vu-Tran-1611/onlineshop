@@ -33,9 +33,6 @@
                         {{ $item->quantity }} × {{ $money($item->unitPrice()) }}
                         = <span class="text-base font-bold text-orange-700">{{ $money($item->lineTotal()) }}</span>
                     </p>
-                    @if ($item->matchedPrice() !== null)
-                        <span class="mt-1 w-fit rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">Price matched</span>
-                    @endif
                 </div>
             </li>
         @endforeach
